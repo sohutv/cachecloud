@@ -59,7 +59,7 @@ CacheCloud是一个Redis云管理平台：支持Redis多种架构(Standalone、S
 ##  CacheCloud使用规模
 
 + 1300亿+ commands/day
-+ 18T+ Memory Total / SSD 50TB
++ 18T+ Memory Total / 50TB SSD Total
 + 600+ app Total / 5400+ Instances Total
 + 90+ Physical machine/ 450+ K8s Pod Total
 
