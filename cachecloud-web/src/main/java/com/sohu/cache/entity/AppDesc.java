@@ -220,6 +220,20 @@ public class AppDesc implements Serializable {
         return null;
     }
 
+    public String getAclAdminPassword() {
+        if (StringUtils.isNotBlank(pkey)) {
+            return AuthUtil.getAppAclAdminMD5(pkey);
+        }
+        return null;
+    }
+
+    public String getAclReadonlyPassword() {
+        if (StringUtils.isNotBlank(pkey)) {
+            return AuthUtil.getAppAclReadonlyMD5(pkey);
+        }
+        return null;
+    }
+
     /**
      * 应用运行天数
      */

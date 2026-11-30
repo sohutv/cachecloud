@@ -556,6 +556,7 @@
     function upgradeComplete() {
         $('#upgradeRedisVersionModal'+installId).modal("show");
         var upgradeCompleteId = "upgradeComplete" + installId;
+        $("#upgradeAclPrompt" + installId).prop("hidden", true);
         $.post('${request.contextPath}/manage/redis/upgrade/complete/check',
             {
                 "appId": installId,
@@ -567,6 +568,12 @@
                     $("#instanceLog" + installId).html(data.instanceLog);
                     active(upgradeCompleteId);
                     $("#install" + installId).html("升级完成");
+                } else if (data.aclNotSet) {
+                    // 版本已更新, 仅 acl 未设置成功, 允许单独重试
+                    $("#upgradeAclMessage" + installId).text(data.message || "ACL 未完成，请重试");
+                    $("#upgradeAclPrompt" + installId).prop("hidden", false);
+                    warn(upgradeCompleteId);
+                    toastr.error(data.message || "ACL 设置失败，请重试");
                 } else if (data.status == -1) {
                     toastr.error("异常信息：" + data.message);
                     warn(upgradeCompleteId);
@@ -575,6 +582,25 @@
                     warn(upgradeCompleteId);
                 }
             });
+    }
+
+    function setUpgradeAcl(appId) {
+        var btn = $("#upgradeAclBtn" + appId).prop("disabled", true);
+        $.post('${request.contextPath}/manage/redis/upgrade/acl/set', {
+            appId: appId,
+            upgradeVersionId: $('#versionSelect' + appId + ' option:selected').attr('versionid')
+        }, function (data) {
+            btn.prop("disabled", false);
+            if (data.status == 1) {
+                $("#upgradeAclPrompt" + appId).prop("hidden", true);
+                upgradeComplete();
+            } else {
+                toastr.error(data.message || "ACL 设置失败，请重试");
+            }
+        }).fail(function () {
+            btn.prop("disabled", false);
+            toastr.error("ACL 设置请求失败，请重试");
+        });
     }
 
     function warn(id) {

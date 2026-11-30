@@ -116,6 +116,8 @@ public class RedisCenterImpl implements RedisCenter {
     SSHService sshService;
     @Autowired
     private ReportDataComponent reportDataComponent;
+    @Autowired
+    private ResourceService resourceService;
 
     @PostConstruct
     public void init() {
@@ -1762,11 +1764,22 @@ public class RedisCenterImpl implements RedisCenter {
         if (appDesc == null) {
             return "not exist appId";
         }
+        boolean versionMeet = resourceService.checkRedisVersionGreater(appDesc.getVersionId(), new int[]{6});
+        String shell = null;
+        String backShell = null;
         String password = appDesc.getAppPassword();
-        String shell = RedisProtocol.getExecuteAdminCommandShell(host, port, password, command);
+        shell = RedisProtocol.getExecuteAdminCommandShell(host, port, password, command);
+        backShell = shell;
+        if(versionMeet){
+            shell = RedisProtocol.getExecuteAclAdminCommandShell(host, port, appDesc.getAclAdminPassword(), command);
+        }
         //记录客户端发送日志
         logger.warn("executeRedisShell={}", shell);
-        return machineCenter.executeShell(host, shell, timeout);
+        String executeRst = machineCenter.executeShell(host, shell, timeout);
+        if(StringUtils.isNotEmpty(executeRst) && (executeRst.equals(ConstUtils.INNER_ERROR) || executeRst.contains("No such file or directory"))){
+            return machineCenter.executeShell(host, backShell, timeout);
+        }
+        return executeRst;
     }
 
     @Override
@@ -3096,8 +3109,18 @@ public class RedisCenterImpl implements RedisCenter {
     @Override
     public Jedis getAdminJedis(long appId, String host, int port, int connectionTimeout, int soTimeout) {
         AppDesc appDesc = appDao.getAppDescById(appId);
-        String password = appDesc.getAppPassword();
-        Jedis jedis = getJedis(host, port, connectionTimeout, soTimeout, password);
+        Jedis jedis = null;
+        if(TypeUtil.isRedisType(appDesc.getType())){
+            boolean versionMeet = resourceService.checkRedisVersionGreater(appDesc.getVersionId(), new int[]{6});
+            if(versionMeet){
+                String adminPassword = appDesc.getAclAdminPassword();
+                jedis = getAdminJedis(host, port, connectionTimeout, soTimeout, adminPassword);
+            }
+        }
+        if (jedis == null){
+            String password = appDesc.getAppPassword();
+            jedis = getJedis(host, port, connectionTimeout, soTimeout, password);
+        }
         return jedis;
     }
 
@@ -3135,7 +3158,26 @@ public class RedisCenterImpl implements RedisCenter {
     }
 
     private Jedis getAdminJedis(String host, int port, int connectionTimeout, int soTimeout, String adminPassword) {
-        return getJedis(host, port, connectionTimeout, soTimeout, adminPassword);
+        Jedis finalJedis = null;
+        Jedis jedis = new Jedis(host, port);
+        jedis.getClient().setConnectionTimeout(connectionTimeout);
+        jedis.getClient().setSoTimeout(soTimeout);
+        try {
+            jedis.auth(AclUserEnum.ADMIN.getUsername(), adminPassword);
+            finalJedis = jedis;
+        } catch (Exception e) {
+            //防止加载RBD期间报:JedisDataException: LOADING Redis is loading the dataset in memory错误
+            logger.error(String.format("getAdminJedis exception host:%s, port:%s, conTimeout:%s, soTimeout:%s, error:%s", host, port, connectionTimeout, soTimeout, e.getMessage()), e);
+            finalJedis = null;
+        }
+        if (finalJedis == null) {
+            try {
+                jedis.close();
+            } catch (Exception ex) {
+                logger.error(String.format("getAdminJedis exception, then close jedis error host:%s, port:%s, conTimeout:%s, soTimeout:%s, error:%s", host, port, connectionTimeout, soTimeout, ex.getMessage()), ex);
+            }
+        }
+        return finalJedis;
     }
 
     private void fixReadOnlyOfCluster(long appId, Jedis jedis) {

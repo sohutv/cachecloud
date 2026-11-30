@@ -39,9 +39,17 @@
           <td><a href="${request.contextPath}/server/index?ip=${instance.ip}" target="_blank">${instance.ip}</a>:${instance.port}
             <#if isAdmin == 1>
               &nbsp;
-              <button class="btn" data-bs-container="body" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="right" data-bs-content="Copied!" data-clipboard-text="redis-cli -h ${instance.ip} -p ${instance.port} -a ${appDesc.appPassword}">
-                <span class="bi bi-link-45deg"></span>
-              </button>
+              <#if adminUser?? && (adminUser != '')>
+                <button class="btn" data-bs-container="body" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="right" data-bs-content="Copied!"
+                        data-clipboard-text="redis-cli -h ${instance.ip} -p ${instance.port} -a ${adminPassword} --user ${adminUser}">
+                  <span class="bi bi-link-45deg"></span>
+                </button>
+              <#else>
+                <button class="btn" data-bs-container="body" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="right" data-bs-content="Copied!"
+                        data-clipboard-text="redis-cli -h ${instance.ip} -p ${instance.port} -a ${appDesc.appPassword}">
+                  <span class="bi bi-link-45deg"></span>
+                </button>
+              </#if>
             </#if>
           </td>
           <td>${instance.statusDesc}</td>

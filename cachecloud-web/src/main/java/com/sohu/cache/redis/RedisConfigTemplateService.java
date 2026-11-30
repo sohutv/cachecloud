@@ -173,6 +173,11 @@ public interface RedisConfigTemplateService {
     public Map<String,Object> slaveFailover(long appid);
 
     /**
+     * 升级到 redis 6.0+ 后, 为应用所有数据节点设置 acl (已设置则跳过)
+     */
+    Map<String, Object> setUpgradeAcl(long appId, Integer upgradeVersionId);
+
+    /**
      * 检查slave psync是否成功
      */
     public Boolean slaveIsPsync(long appId,String ip,int port);

@@ -195,6 +195,21 @@ public class AppController extends BaseController {
     }
 
     /**
+     * redis 6.0+ 应用在页面展示 acl 只读用户, 管理员额外展示 acl 管理员用户
+     */
+    private void fillAclAttributes(Model model, AppDesc appDesc, AppUser appUser) {
+        if (appDesc == null || !resourceService.checkRedisVersionGreater(appDesc.getVersionId(), new int[]{6})) {
+            return;
+        }
+        model.addAttribute("acluser", AclUserEnum.READONLY.getUsername());
+        model.addAttribute("aclpassword", appDesc.getAclReadonlyPassword());
+        if (appUser != null && appUser.getType() == AppUserTypeEnum.ADMIN_USER.value()) {
+            model.addAttribute(AssistantConstant.ACL_ADMIN_USER_NAME_FRONT, AclUserEnum.ADMIN.getUsername());
+            model.addAttribute(AssistantConstant.ACL_ADMIN_USER_PWD_FRONT, appDesc.getAclAdminPassword());
+        }
+    }
+
+    /**
      * 应用统计相关
      */
     @RequestMapping("/stat")
@@ -242,8 +257,11 @@ public class AppController extends BaseController {
             top5ClimaxList.sort(Comparator.comparingLong(AppCommandStats::getCommandCount).reversed());
         }
         model.addAttribute("top5ClimaxList", top5ClimaxList);
-        if (appDetail != null && StringUtils.isNotBlank(appDetail.getAppDesc().getAppPassword())) {
-            model.addAttribute("md5password", appDetail.getAppDesc().getAppPassword());
+        if(appDetail != null){
+            fillAclAttributes(model, appDetail.getAppDesc(), appUser);
+            if(StringUtils.isNotBlank(appDetail.getAppDesc().getAppPassword())){
+                model.addAttribute("md5password", appDetail.getAppDesc().getAppPassword());
+            }
         }
         // 7. 当天命令调用总量
         Long commandCount = appStatsCenter
@@ -328,6 +346,13 @@ public class AppController extends BaseController {
         model.addAttribute("appDesc", appDesc);
         //实例相关信息(包含统计)
         fillAppInstanceStats(appId, model);
+        if(isAdmin == 1 && appDesc != null){
+            boolean versionMeet = resourceService.checkRedisVersionGreater(appDesc.getVersionId(), new int[]{6});
+            if(versionMeet){
+                model.addAttribute(AssistantConstant.ACL_ADMIN_USER_NAME_FRONT, AclUserEnum.ADMIN.getUsername());
+                model.addAttribute(AssistantConstant.ACL_ADMIN_USER_PWD_FRONT, appDesc.getAclAdminPassword());
+            }
+        }
         return new ModelAndView("app/appTopology");
     }
 
@@ -375,6 +400,9 @@ public class AppController extends BaseController {
         // 获取应用vo
         AppDetailVO appDetail = appStatsCenter.getAppDetail(appId);
         model.addAttribute("appDetail", appDetail);
+        if(appDetail != null){
+            fillAclAttributes(model, appDetail.getAppDesc(), appUser);
+        }
         //增加全局监控
         model.addAttribute("instanceAlertAllList",
                 instanceAlertConfigService.getByType(InstanceAlertTypeEnum.ALL_ALERT.getValue()));

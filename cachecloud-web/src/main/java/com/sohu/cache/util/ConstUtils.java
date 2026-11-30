@@ -269,6 +269,14 @@ public class ConstUtils {
     public static String REDIS_EXPAND_CAPACITY_CONFIG = ConstUtils.DEFAULT_REDIS_EXPAND_CAPACITY_CONFIG;
 
     /**
+     * redis 各版本用户的acl配置
+     */
+    public static String REDIS_VERSION_ACL_USER_COMMON_RULE = null;
+
+    public static String REDIS_VERSION_ACL_USER_SPECIAL_RULE = null;
+
+
+    /**
      * 应用内存扩容开关
      */
     public static final boolean DEFAULT_REDIS_EXPAND_CAPACITY_OPEN_FLAG = false;

@@ -105,6 +105,8 @@ public class RedisSentinelAppDeployTask extends BaseTask {
         //10. 更改实例状态
         taskStepList.add("updateInstanceStatus");
         //11. 主从复制
+        //设置acl
+        taskStepList.add("setAcl");
         taskStepList.add("configReplication");
         //12. 创建redis sentinel job
         taskStepList.add("createRedisSentinelTask");
@@ -504,6 +506,29 @@ public class RedisSentinelAppDeployTask extends BaseTask {
         redisSentinelNodes.forEach(redisSentinelNode ->
             instanceDao.updateStatus(appId, redisSentinelNode.getIp(), redisSentinelNode.getPort(), InstanceStatusEnum.GOOD_STATUS.getStatus())
         );
+        return TaskFlowStatusEnum.SUCCESS;
+    }
+
+    /**
+     * 设置acl
+     *
+     * @return
+     */
+    public TaskFlowStatusEnum setAcl() {
+        try {
+            if (appId > 0) {
+                // 设置acl
+                boolean processFlag = redisDeployCenter.setAcl(appId);
+                logger.info(marker, "set app acl users, appId:{}, result:{}", appId, processFlag);
+                if (!processFlag) {
+                    logger.error(marker, "set app acl users error, appId:{}!", appId);
+                    return TaskFlowStatusEnum.ABORT;
+                }
+            }
+        } catch (Exception e) {
+            logger.error(e.getMessage(), e);
+            return TaskFlowStatusEnum.ABORT;
+        }
         return TaskFlowStatusEnum.SUCCESS;
     }
 

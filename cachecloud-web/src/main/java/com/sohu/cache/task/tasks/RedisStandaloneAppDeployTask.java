@@ -91,6 +91,8 @@ public class RedisStandaloneAppDeployTask extends BaseTask {
         taskStepList.add("updateInstanceStatus");
         //11. 开始收集部署
         taskStepList.add("deployCollection");
+        //设置acl
+        taskStepList.add("setAcl");
         //12. 审核
         taskStepList.add("updateAudit");
         //13. 更新机器分配状态
@@ -276,6 +278,29 @@ public class RedisStandaloneAppDeployTask extends BaseTask {
             String host = redisServerNode.getIp();
             int port = redisServerNode.getPort();
             instanceDao.updateStatus(appId, host, port, InstanceStatusEnum.GOOD_STATUS.getStatus());
+        }
+        return TaskFlowStatusEnum.SUCCESS;
+    }
+
+    /**
+     * 设置acl
+     *
+     * @return
+     */
+    public TaskFlowStatusEnum setAcl() {
+        try {
+            if (appId > 0) {
+                // 设置acl
+                boolean processFlag = redisDeployCenter.setAcl(appId);
+                logger.info(marker, "set app acl users, appId:{}, result:{}", appId, processFlag);
+                if (!processFlag) {
+                    logger.error(marker, "set app acl users error, appId:{}!", appId);
+                    return TaskFlowStatusEnum.ABORT;
+                }
+            }
+        } catch (Exception e) {
+            logger.error(e.getMessage(), e);
+            return TaskFlowStatusEnum.ABORT;
         }
         return TaskFlowStatusEnum.SUCCESS;
     }

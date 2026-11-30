@@ -98,6 +98,11 @@
                 </form>
             </div>
             <div class="modal-footer">
+                <div id="upgradeAclPrompt${appDetail.appDesc.appId}" class="alert alert-warning text-start me-auto" hidden>
+                    应用版本已更新，<span id="upgradeAclMessage${appDetail.appDesc.appId}">ACL 未完成，请重试。</span>
+                    <button type="button" id="upgradeAclBtn${appDetail.appDesc.appId}" class="btn btn-warning btn-sm ms-2"
+                            onclick="setUpgradeAcl(${appDetail.appDesc.appId})">设置 ACL</button>
+                </div>
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" onclick="install(${appDetail.appDesc.appId})"><span id="install${appDetail.appDesc.appId}">一键升级</span></button>
             </div>
         </div>
