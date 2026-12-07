@@ -4,14 +4,20 @@ import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisConnectionException;
 import redis.clients.jedis.exceptions.JedisDataException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.security.MessageDigest;
 
 /**
  * Created by zhangyijun on 2017/7/31.
  */
 public class AuthUtil {
+    private static final Logger log = LoggerFactory.getLogger(AuthUtil.class);
     //客户端埋点SECRET_KEY，如果使用动态密码，建议客户端自行修改
     public final static String SECRET_KEY = "asdfjlajrl2k3jflsdafjal$$$asfdf";
+    public final static String ADMIN_SECRET_KEY = "openadmincachecloudfjal$$$asfdf";
+    public final static String READONLY_SECRET_KEY = "openreadonlyreadonlyjal$$$asfdf";
     public final static String SPLIT_KEY = ":cc:";
 
     /**
@@ -108,6 +114,33 @@ public class AuthUtil {
             return hexValue.toString();
         } catch (Exception e) {
             e.printStackTrace();
+        }
+        return null;
+    }
+
+    public static String getAppAclAdminMD5(String appId) {
+        return md5Hex(ADMIN_SECRET_KEY + ":" + appId, "getAppAclAdminMD5");
+    }
+
+    public static String getAppAclReadonlyMD5(String appId) {
+        return md5Hex(READONLY_SECRET_KEY + ":" + appId, "getAppAclReadonlyMD5");
+    }
+
+    private static String md5Hex(String key, String caller) {
+        try {
+            MessageDigest md5 = MessageDigest.getInstance("MD5");
+            byte[] md5Bytes = md5.digest(key.getBytes("UTF-8"));
+            StringBuilder hexValue = new StringBuilder();
+            for (byte b : md5Bytes) {
+                int val = ((int) b) & 0xff;
+                if (val < 16) {
+                    hexValue.append("0");
+                }
+                hexValue.append(Integer.toHexString(val));
+            }
+            return hexValue.toString();
+        } catch (Exception e) {
+            log.error(caller + " error", e);
         }
         return null;
     }
