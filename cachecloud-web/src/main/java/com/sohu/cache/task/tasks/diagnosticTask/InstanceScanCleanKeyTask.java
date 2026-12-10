@@ -64,6 +64,10 @@ public class InstanceScanCleanKeyTask extends BaseTask {
 
     private String authPwd;
 
+    private String aclAuthPwd;
+
+    private boolean aclEnable;
+
     private String hostPort;
 
     private String condition;
@@ -139,6 +143,10 @@ public class InstanceScanCleanKeyTask extends BaseTask {
         }
         this.compilePatternAndSet();
         AppDesc appDesc = appService.getByAppId(appId);
+        aclEnable = resourceService.checkRedisVersionGreater(appDesc.getVersionId(), new int[]{6});
+        if(aclEnable){
+            aclAuthPwd = appDesc.getAclAdminPassword();
+        }
         authPwd = appDesc.getAppPassword();
 
         ttlLess = MapUtils.getLong(paramMap, ScanCleanConstants.TTL_LESS);
@@ -225,6 +233,13 @@ public class InstanceScanCleanKeyTask extends BaseTask {
     }
 
     /**
+     * redis 6+ 用 acl 管理员用户连接(default 用户无写/清理权限), 否则用应用密码
+     */
+    private Jedis getJedisByAcl(String host, int port) {
+        return aclEnable ? redisCenter.getAdminJedis(host, port, aclAuthPwd) : redisCenter.getJedis(host, port, authPwd);
+    }
+
+    /**
      * 2.analyseKeyMatch
      *
      * @return
@@ -237,10 +252,10 @@ public class InstanceScanCleanKeyTask extends BaseTask {
         Jedis slaveJedis = null;
         Jedis masterJedis = null;
         try {
-            slaveJedis = redisCenter.getJedis(host, port, authPwd);
+            slaveJedis = getJedisByAcl(host, port);
             HostAndPort master = redisCenter.getMaster(host, port, authPwd);
             if(master != null){
-                masterJedis = redisCenter.getJedis(master.getHost(), master.getPort(), authPwd);
+                masterJedis = getJedisByAcl(master.getHost(), master.getPort());
             }else{
                 masterJedis = slaveJedis;
             }
@@ -275,7 +290,7 @@ public class InstanceScanCleanKeyTask extends BaseTask {
         String instanceScanKey = ConstUtils.getInstanceScanClean(taskId, hostPort);
         Jedis jedis = null;
         try {
-            jedis = redisCenter.getJedis(host, port, authPwd);
+            jedis = getJedisByAcl(host, port);
             scanTtlClean(jedis, instanceScanKey);
             //更新记录
             long cost = System.currentTimeMillis() - startTime;
@@ -304,7 +319,7 @@ public class InstanceScanCleanKeyTask extends BaseTask {
         String instanceScanKey = ConstUtils.getInstanceScanClean(taskId, hostPort);
         Jedis jedis = null;
         try {
-            jedis = redisCenter.getJedis(host, port, authPwd);
+            jedis = getJedisByAcl(host, port);
             scanResetTtl(jedis, instanceScanKey);
             //更新记录
             long cost = System.currentTimeMillis() - startTime;

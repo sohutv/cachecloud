@@ -65,6 +65,11 @@
     <div class="card">
       <div class="card-header">
         <h3 class="card-title">acl用户密码</h3>
+        <#if isRedisType?? && isRedisType>
+          <button type="button" id="setAclBtn" class="btn btn-sm btn-primary float-end" onclick="setAppAcl()">
+            设置acl
+          </button>
+        </#if>
       </div>
       <div class="card-body">
         <table class="table table-bordered table-striped table-hover text-center">
@@ -157,6 +162,31 @@
                 }
             }
         );
+    }
+
+    // 为应用所有节点重新设置预置 acl 用户（cachecloud / default / readonly）
+    function setAppAcl() {
+        if (!confirm("确认为该应用所有节点重新设置预置 acl 用户？")) {
+            return;
+        }
+        var btn = $("#setAclBtn").prop("disabled", true);
+        $.post(
+            '${request.contextPath}/manage/app/setAppAcl.json',
+            {
+                appId: document.getElementById("appId").value
+            },
+            function(data){
+                btn.prop("disabled", false);
+                if (data.status == 2) {
+                    alert("已设置过 acl：" + data.message);
+                    return;
+                }
+                alert(data.message || (data.status == 1 ? "acl 设置成功" : "acl 设置失败"));
+            }
+        ).fail(function () {
+            btn.prop("disabled", false);
+            alert("acl 设置请求失败");
+        });
     }
 </script>
 

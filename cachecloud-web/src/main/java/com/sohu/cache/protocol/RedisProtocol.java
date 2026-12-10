@@ -1,5 +1,7 @@
 package com.sohu.cache.protocol;
 
+import com.sohu.cache.constant.AclUserEnum;
+import com.sohu.cache.util.ConstUtils;
 import com.sohu.cache.web.util.DateUtil;
 import org.apache.commons.lang.StringUtils;
 
@@ -86,6 +88,18 @@ public class RedisProtocol {
         shell.append(String.format("redis-cli -h %s -p %s", host, port));
         if (StringUtils.isNotBlank(password)) {
             shell.append(String.format(" -a %s", password));
+        }
+        shell.append(String.format(" %s", command));
+        return shell.toString();
+    }
+
+    public static String getExecuteAclAdminCommandShell(String host, int port, String password, String command) {
+        StringBuffer shell = new StringBuffer();
+        shell.append(ConstUtils.getRedisDir("redis-6.2.4/src/"));
+        shell.append(String.format("redis-cli -h %s -p %s", host, port));
+        if (StringUtils.isNotBlank(password)) {
+            shell.append(String.format(" -a %s", password));
+            shell.append(String.format(" --user %s", AclUserEnum.ADMIN.getUsername()));
         }
         shell.append(String.format(" %s", command));
         return shell.toString();

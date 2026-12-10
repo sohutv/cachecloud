@@ -1329,9 +1329,56 @@ public class AppManageController extends BaseController {
             AppDesc appDesc = appService.getByAppId(appId);
             model.addAttribute("appId", appDesc.getAppId());
             model.addAttribute("pkey", appDesc.getPkey());
+            boolean aclEnable = resourceService.checkRedisVersionGreater(appDesc.getVersionId(), new int[]{6});
             model.addAttribute("customPassword", appDesc.getCustomPassword());
+            model.addAttribute("aclEnable", aclEnable);
+            model.addAttribute("isRedisType", TypeUtil.isRedisType(appDesc.getType()));
+            if(aclEnable){
+                model.addAttribute("adminPassword", appDesc.getAclAdminPassword());
+                model.addAttribute("defaultPassword", appDesc.getAppPassword());
+                model.addAttribute("readonlyPassword", appDesc.getAclReadonlyPassword());
+            }
         }
         return new ModelAndView("manage/appOps/appCodeInit");
+    }
+
+    /**
+     * 为应用所有节点重新设置预置 acl 用户，仅支持 redis 6.0 及以上的 redis 类型应用
+     */
+    @RequestMapping(value = "/setAppAcl", method = RequestMethod.POST)
+    public ModelAndView doSetAppAcl(HttpServletRequest request, HttpServletResponse response, Model model) {
+        long appId = NumberUtils.toLong(request.getParameter("appId"));
+        AppUser appUser = getUserInfo(request);
+        logger.warn("user {} set acl appId:{}", appUser == null ? null : appUser.getName(), appId);
+        SuccessEnum successEnum = SuccessEnum.FAIL;
+        String message;
+        AppDesc appDesc = appId > 0 ? appService.getByAppId(appId) : null;
+        if (appDesc == null) {
+            message = "应用不存在";
+        } else if (!TypeUtil.isRedisType(appDesc.getType())) {
+            message = "仅支持 redis 类型应用";
+        } else if (!resourceService.checkRedisVersionGreater(appDesc.getVersionId(), new int[]{6})) {
+            // setAcl 对 6.0 以下版本直接返回 true，这里提前拦截，避免误报设置成功
+            message = "redis 版本低于 6.0，不支持 acl";
+        } else {
+            try {
+                if (redisDeployCenter.isAclSet(appId)) {
+                    successEnum = SuccessEnum.REPEAT;
+                    message = "所有节点已设置过预置 acl 用户，跳过设置";
+                } else if (redisDeployCenter.setAcl(appId)) {
+                    successEnum = SuccessEnum.SUCCESS;
+                    message = "acl 设置成功";
+                } else {
+                    message = "acl 设置失败，请查看服务日志";
+                }
+            } catch (Exception e) {
+                logger.error("set acl error, appId:{}", appId, e);
+                message = "acl 设置异常，请查看服务日志";
+            }
+        }
+        model.addAttribute("status", successEnum.value());
+        model.addAttribute("message", message);
+        return new ModelAndView("");
     }
 
     @RequestMapping(value = "/checkAppPassword")

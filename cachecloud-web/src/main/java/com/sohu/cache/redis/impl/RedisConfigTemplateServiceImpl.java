@@ -24,6 +24,7 @@ import com.sohu.cache.stats.instance.InstanceDeployCenter;
 import com.sohu.cache.task.constant.ResourceEnum;
 import com.sohu.cache.util.ConstUtils;
 import com.sohu.cache.util.RedisConstUtils;
+import com.sohu.cache.util.RedisVersionUtil;
 import com.sohu.cache.util.TypeUtil;
 import com.sohu.cache.web.enums.SuccessEnum;
 import com.sohu.cache.web.service.AppService;
@@ -660,7 +661,9 @@ public class RedisConfigTemplateServiceImpl implements RedisConfigTemplateServic
                     // 3).生成新配置 & 4).启动redis
                     try {
                         appDesc.setVersionId(upgradeVersionId);
-                        boolean bornConf = redisDeployCenter.bornConfigAndRunNode(appDesc, instance, ip, port, mem, isCluster);
+                        // 升级前节点已是 redis 6+ 才有 acl 用户可复制; 5.x 升 6.x 的节点留到升级完成后统一设置
+                        boolean isAclMeet = !RedisVersionUtil.isVersionLower(RedisVersionUtil.getRedisVersion(redisVersion), new int[]{6, 0, 0});
+                        boolean bornConf = redisDeployCenter.bornConfigAndRunNode(appDesc, instance, ip, port, mem, isCluster, isAclMeet);
                         if (bornConf == false) {
                             resultMap.put("message", "启动失败,查看日志!");
                             break;
@@ -696,6 +699,39 @@ public class RedisConfigTemplateServiceImpl implements RedisConfigTemplateServic
         resultMap.put("instanceInfo", instanceInfo);
         resultMap.put("instanceLog", instanceLog);
 //        logger.info("result:{}", resultMap);
+        return resultMap;
+    }
+
+    @Override
+    public Map<String, Object> setUpgradeAcl(long appId, Integer upgradeVersionId) {
+        Map<String, Object> resultMap = new HashMap<String, Object>();
+        SuccessEnum successEnum = SuccessEnum.ERROR;
+        String message;
+        AppDesc app = appService.getByAppId(appId);
+        SystemResource target = upgradeVersionId == null ? null : resourceService.getResourceById(upgradeVersionId);
+        if (app == null || !TypeUtil.isRedisType(app.getType()) || target == null
+                || RedisVersionUtil.isVersionLower(RedisVersionUtil.getRedisVersion(target.getName()), new int[]{6, 0, 0})) {
+            message = "Redis 应用或目标版本无效";
+        } else if (!Objects.equals(app.getVersionId(), upgradeVersionId)) {
+            message = "请先完成应用版本更新";
+        } else {
+            try {
+                if (redisDeployCenter.isAclSet(appId)) {
+                    successEnum = SuccessEnum.SUCCESS;
+                    message = "ACL 已设置";
+                } else if (redisDeployCenter.setAcl(appId) && redisDeployCenter.isAclSet(appId)) {
+                    successEnum = SuccessEnum.SUCCESS;
+                    message = "ACL 设置成功";
+                } else {
+                    message = "ACL 设置失败，请重试";
+                }
+            } catch (Exception e) {
+                logger.error("升级 ACL 设置异常, appId:{}", appId, e);
+                message = "ACL 设置异常，请查看日志";
+            }
+        }
+        resultMap.put("status", successEnum.value());
+        resultMap.put("message", message);
         return resultMap;
     }
 

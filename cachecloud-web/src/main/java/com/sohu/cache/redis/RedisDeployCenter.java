@@ -179,6 +179,12 @@ public interface RedisDeployCenter {
     public boolean bornConfigAndRunNode(AppDesc appDesc, InstanceInfo instanceInfo, String host, Integer port, int maxMemory, boolean isCluster);
 
     /**
+     * 生成新配置并启动节点
+     * @param isAclMeet 启动后是否需要(重新)设置 acl
+     */
+    public boolean bornConfigAndRunNode(AppDesc appDesc, InstanceInfo instanceInfo, String host, Integer port, int maxMemory, boolean isCluster, boolean isAclMeet);
+
+    /**
      * sentinel类型应用执行Failover,主从切换
      *
      * @param appId
@@ -282,6 +288,26 @@ public interface RedisDeployCenter {
      */
     public boolean slaveOf(final long appId, final String masterHost, final int masterPort, final String slaveHost,
                            final int slavePort);
+
+    /**
+     * 设置acl
+     * @param appId
+     * @return
+     */
+    boolean setInstanceAcl(Long appId, AppDesc appDesc, String host, Integer port);
+
+    /** 把源节点的 acl 用户复制到目标节点 */
+    boolean copyInstanceAcl(Long appId, AppDesc appDesc, String destinationHost, Integer destinationPort,
+                            String sourceHost, Integer sourcePort);
+
+    boolean setAcl(Long appId);
+
+    /**
+     * 应用所有在线节点是否均已存在预置的 3 个 acl 用户（default / cachecloud / readonly）
+     * @param appId
+     * @return
+     */
+    boolean isAclSet(Long appId);
 
     /**
      * 用默认用户slaveof

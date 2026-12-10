@@ -9,6 +9,8 @@ import com.sohu.cache.entity.SystemResource;
 import com.sohu.cache.machine.MachineCenter;
 import com.sohu.cache.redis.RedisConfigTemplateService;
 import com.sohu.cache.task.constant.ResourceEnum;
+import com.sohu.cache.util.RedisVersionUtil;
+import com.sohu.cache.util.TypeUtil;
 import com.sohu.cache.web.enums.SuccessEnum;
 import com.sohu.cache.web.service.AppService;
 import com.sohu.cache.web.service.ResourceService;
@@ -208,6 +210,17 @@ public class RedisVersionUpgradeController extends BaseController {
         AppDesc appDesc = appService.getByAppId(appId);
         appDesc.setVersionId(upgradeVersionId);
         appService.update(appDesc);
+        // 1.1 升级到 redis 6.0+ 后设置 acl; 版本已落库, 失败时前端可通过 acl/set 重试
+        SystemResource target = resourceService.getResourceById(upgradeVersionId);
+        if (TypeUtil.isRedisType(appDesc.getType()) && target != null
+                && !RedisVersionUtil.isVersionLower(RedisVersionUtil.getRedisVersion(target.getName()), new int[]{6, 0, 0})) {
+            Map<String, Object> acl = redisConfigTemplateService.setUpgradeAcl(appId, upgradeVersionId);
+            if (!Integer.valueOf(SuccessEnum.SUCCESS.value()).equals(acl.get("status"))) {
+                acl.put("aclNotSet", true);
+                sendMessage(response, JSONObject.toJSONString(acl));
+                return null;
+            }
+        }
         // 2.遍历当前节点状态
         List<InstanceInfo> instancelist = appService.getAppInstanceInfo(appId);
         StringBuilder instanceInfoBuilder = new StringBuilder();
@@ -232,6 +245,22 @@ public class RedisVersionUpgradeController extends BaseController {
         resultMap.put("instanceInfo", instanceInfoBuilder.toString());
         resultMap.put("instanceLog", "");
         sendMessage(response, JSONObject.toJSONString(resultMap));
+        return null;
+    }
+
+    /**
+     * 升级完成后 acl 未设置成功时, 供页面重试
+     */
+    @RequestMapping(value = "acl/set", method = RequestMethod.POST)
+    public ModelAndView setUpgradeAcl(HttpServletResponse response, Long appId, Integer upgradeVersionId) {
+        Map<String, Object> result = new HashMap<String, Object>();
+        if (appId == null || upgradeVersionId == null) {
+            result.put("status", SuccessEnum.ERROR.value());
+            result.put("message", "应用或目标版本不能为空");
+        } else {
+            result = redisConfigTemplateService.setUpgradeAcl(appId, upgradeVersionId);
+        }
+        sendMessage(response, JSONObject.toJSONString(result));
         return null;
     }
 

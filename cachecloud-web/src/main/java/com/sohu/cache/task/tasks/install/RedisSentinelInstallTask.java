@@ -1,6 +1,7 @@
 package com.sohu.cache.task.tasks.install;
 
 import com.alibaba.fastjson.JSONArray;
+import com.sohu.cache.constant.AclUserEnum;
 import com.sohu.cache.entity.AppDesc;
 import com.sohu.cache.entity.SystemResource;
 import com.sohu.cache.protocol.RedisProtocol;
@@ -180,7 +181,14 @@ public class RedisSentinelInstallTask extends BaseTask {
         if (masterRedisServerNodes.size() == 1) {
             RedisServerNode redisServerNode = masterRedisServerNodes.get(0);
             List<Pair<String, String>> customConfigs = new ArrayList<>();
-            customConfigs.add(Pair.of("sentinel auth-pass " + redisServerNode.getMasterName() + ConstUtils.SPACE, appDesc.getAppPassword()));
+            boolean redisVersionMeet = resourceService.checkRedisVersionGreater(appDesc.getVersionId(), new int[]{6});
+            if(redisVersionMeet){
+                // redis 6+ 的 default 用户被限制了命令, sentinel 需要用管理员用户监控主节点
+                customConfigs.add(Pair.of("sentinel auth-user " + redisServerNode.getMasterName() + ConstUtils.SPACE, AclUserEnum.ADMIN.getUsername()));
+                customConfigs.add(Pair.of("sentinel auth-pass " + redisServerNode.getMasterName() + ConstUtils.SPACE, appDesc.getAclAdminPassword()));
+            }else{
+                customConfigs.add(Pair.of("sentinel auth-pass " + redisServerNode.getMasterName() + ConstUtils.SPACE, appDesc.getAppPassword()));
+            }
             masterSentinelConfigs = this.handleSentinelConfig(redisServerNode.getMasterName(), redisServerNode.getIp(), redisServerNode.getPort(), host, port, appDesc.getVersionId(), customConfigs);
             logger.info("sentinel configs :" + masterSentinelConfigs);
         } else {

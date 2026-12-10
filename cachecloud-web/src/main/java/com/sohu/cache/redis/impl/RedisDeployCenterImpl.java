@@ -3,6 +3,7 @@ package com.sohu.cache.redis.impl;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import com.google.common.collect.UnmodifiableIterator;
+import com.sohu.cache.constant.AclUserEnum;
 import com.sohu.cache.constant.AppDescEnum;
 import com.sohu.cache.constant.ClusterOperateResult;
 import com.sohu.cache.constant.InstanceStatusEnum;
@@ -46,6 +47,7 @@ import org.springframework.util.Assert;
 import redis.clients.jedis.*;
 import redis.clients.jedis.args.ClusterFailoverOption;
 import redis.clients.jedis.exceptions.JedisDataException;
+import redis.clients.jedis.util.SafeEncoder;
 
 import javax.annotation.Nullable;
 import javax.annotation.Resource;
@@ -621,10 +623,29 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
         } else {
             logger.warn("runInstance-fallback : redis-cli -h {} -p {} shutdown", host, port);
         }
+
+        // 设置acl
+        boolean aclFlag = false;
+        if(StringUtils.isNotBlank(masterHost) && masterPort != null){
+            // 从节点复制主节点acl
+            aclFlag = this.getAndSetInstanceAclByMaster(appId, appDesc, host, port, masterHost, masterPort);
+        }else{
+            aclFlag = this.setInstanceAcl(appId, appDesc, host, port);
+        }
+        if (!aclFlag) {
+            logger.error("{}:{} set acl is error", host, port);
+            return false;
+        }
         return true;
     }
 
+    @Override
     public boolean bornConfigAndRunNode(AppDesc appDesc, InstanceInfo instanceInfo, String host, Integer port, int maxMemory, boolean isCluster) {
+        return bornConfigAndRunNode(appDesc, instanceInfo, host, port, maxMemory, isCluster, false);
+    }
+
+    @Override
+    public boolean bornConfigAndRunNode(AppDesc appDesc, InstanceInfo instanceInfo, String host, Integer port, int maxMemory, boolean isCluster, boolean isAclMeet) {
 
         long appId = appDesc.getAppId();
         String password = appDesc.getAppPassword();
@@ -674,6 +695,16 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
             return false;
         } else {
             logger.warn("runInstance-restart success : redis-cli -h {} -p {} ", host, port);
+            // set acl
+            if (isAclMeet) {
+                boolean setAcl = "master".equals(instanceInfo.getRoleDesc())
+                        ? setInstanceAcl(appId, appDesc, host, port)
+                        : getAndSetInstanceAclByMaster(appId, appDesc, host, port, instanceInfo.getMasterHost(), instanceInfo.getMasterPort());
+                if (!setAcl) {
+                    logger.warn("runInstance-restart set acl fail, need check -h {} -p {}", host, port);
+                    return false;
+                }
+            }
             instanceInfo.setStatus(InstanceStatusEnum.GOOD_STATUS.getStatus());
             instanceDao.update(instanceInfo);
         }
@@ -1816,7 +1847,7 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
 
         List<InstanceInfo> instanceInfos = instanceDao.getInstListByAppId(appId);
 
-        boolean isSuccess = batchFixPasswordByAdmin(instanceInfos, oldPasswordMD5, newPasswordMD5, AuthUtil.getAppIdMD5(StringUtils.isNotEmpty(newPkey) ? newPkey : String.valueOf(appId)), appDesc.getVersionId());
+        boolean isSuccess = batchFixPasswordByAdmin(instanceInfos, oldPasswordMD5, newPasswordMD5, AuthUtil.getAppAclAdminMD5(StringUtils.isNotEmpty(newPkey) ? newPkey : String.valueOf(appId)), appDesc.getVersionId());
         if (isSuccess) {
             appDesc.setPkey(newPkey);
             appDao.update(appDesc);
@@ -1879,10 +1910,10 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
         boolean isSuccess = false;
         if(!initRedisFlag){
             isSuccess = batchFixPasswordByAdmin(instanceInfos, oldPassword, newPassword,
-                AuthUtil.getAppIdMD5(StringUtils.isNotEmpty(newPkey) ? newPkey : String.valueOf(appId)), appDesc.getVersionId());
+                AuthUtil.getAppAclAdminMD5(StringUtils.isNotEmpty(newPkey) ? newPkey : String.valueOf(appId)), appDesc.getVersionId());
         }else{
             isSuccess = batchFixPassword(instanceInfos, oldPassword, newPassword,
-                    AuthUtil.getAppIdMD5(StringUtils.isNotEmpty(newPkey) ? newPkey : String.valueOf(appId)), appDesc.getVersionId());
+                    AuthUtil.getAppAclAdminMD5(StringUtils.isNotEmpty(newPkey) ? newPkey : String.valueOf(appId)), appDesc.getVersionId());
         }
         if(!customPwdFlag){
             if (isSuccess) {
@@ -2064,16 +2095,26 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
             }
         }
 
+        boolean redisVersionMeet = resourceService.checkRedisVersionGreater(versionId, new int[]{6});
         if (StringUtils.isNotBlank(masterName)) {
             for (Jedis jedis : sentinelList) {
-                boolean isFix = fixSentinelPassword(jedis, masterName, passwordMD5);
+                boolean isFix = false;
+                if(redisVersionMeet){
+                    isFix = fixSentinelAclPassword(jedis, masterName, adminPwd, AclUserEnum.ADMIN.getUsername());
+                }else{
+                    isFix = fixSentinelPassword(jedis, masterName, passwordMD5);
+                }
                 if (isFix) {
                     //加入待回滚列表
                     rollbackSentinelList.add(jedis);
                 } else {
                     //设置sentinel密码错误回滚node+sentinel
                     rollbackNodes(rollbackNodeList, oldPasswordMD5);
-                    rollbackSentinels(rollbackSentinelList, masterName, oldPasswordMD5);
+                    if(redisVersionMeet){
+                        rollbackSentinelsAcl(rollbackSentinelList, masterName, oldPasswordMD5, AclUserEnum.DEFAULT.getUsername());
+                    }else{
+                        rollbackSentinels(rollbackSentinelList, masterName, oldPasswordMD5);
+                    }
                     return false;
                 }
             }
@@ -2084,7 +2125,11 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
             logger.warn("base-auth-error: batch-rollback={}", passwordMD5);
             //设置sentinel密码错误回滚node+sentinel
             rollbackNodes(rollbackNodeList, oldPasswordMD5);
-            rollbackSentinels(rollbackSentinelList, masterName, oldPasswordMD5);
+            if(redisVersionMeet){
+                rollbackSentinelsAcl(rollbackSentinelList, masterName, oldPasswordMD5, AclUserEnum.DEFAULT.getUsername());
+            }else{
+                rollbackSentinels(rollbackSentinelList, masterName, oldPasswordMD5);
+            }
         }
         return allAuth;
     }
@@ -2121,6 +2166,40 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
         }
     }
 
+    private boolean fixSentinelAclPassword(Jedis jedis, String masterName, String passwordMD5, String authUser) {
+        String hostPort = JedisUtil.getHostPort(jedis);
+        /**
+         * sentinel sentinel-user {username}
+         * sentinel sentinel-pass {passwordMD5}
+         * sentinel flushconfig
+         */
+        try {
+            Map<String, String> params = new HashMap<String, String>();
+            params.put("auth-user", authUser);
+            params.put("auth-pass", passwordMD5);
+            String setResult = jedis.sentinelSet(masterName, params);
+            if (setResult.equals("OK")) {
+                logger.warn("config-pass sentinel acl success: sentinel={} master={} , auth-pass={}, auth-pass={}",
+                        hostPort, masterName, passwordMD5, authUser);
+                String flushResult = JedisUtil.sentinelFlushConfig(jedis);
+                if (flushResult.equals("OK")) {
+                    logger.warn("config rewrite success,sentinel={}", hostPort);
+                } else {
+                    logger.error("config rewrite success sentinel={}", hostPort);
+                    return false;
+                }
+            } else {
+                logger.error("sentinel-config-error:sentinel={} result={}",
+                        JedisUtil.getHostPort(jedis), setResult);
+                return false;
+            }
+            return true;
+        } catch (Exception e) {
+            logger.error(e.getMessage(), e);
+            return false;
+        }
+    }
+
     private void rollbackNodes(List<Jedis> rollbackNodeList, String oldPasswordMD5) {
         //设置密码错误回滚
         // rollback-nodes
@@ -2136,6 +2215,15 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
         for (Jedis rollbackJedis : rollbackSentinelList) {
             boolean rollback = fixSentinelPassword(rollbackJedis, masterName, oldPasswordMD5);
             logger.warn("sentinel-rollback: node={} rollback={}",
+                    JedisUtil.getHostPort(rollbackJedis), rollback);
+        }
+    }
+
+    private void rollbackSentinelsAcl(List<Jedis> rollbackSentinelList, String masterName, String oldPasswordMD5, String authUser) {
+        // rollback-sentinels
+        for (Jedis rollbackJedis : rollbackSentinelList) {
+            boolean rollback = fixSentinelAclPassword(rollbackJedis, masterName, oldPasswordMD5, authUser);
+            logger.warn("sentinel-acl-rollback: node={} rollback={}",
                     JedisUtil.getHostPort(rollbackJedis), rollback);
         }
     }
@@ -2277,6 +2365,336 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
                 slave.close();
         }
         return true;
+    }
+
+    @Override
+    public boolean setAcl(Long appId) {
+        if (appId == null) {
+            logger.warn("appId is null");
+            return false;
+        }
+        AppDesc appDesc = appDao.getAppDescById(appId);
+        if (appDesc == null) {
+            logger.error("appId = {} not exist", appId);
+            return false;
+        }
+        // 获取redis版本，必须大于6.0.0
+        boolean versionMeet = resourceService.checkRedisVersionGreater(appDesc.getVersionId(), new int[]{6});
+        if(!versionMeet){
+            return true;
+        }
+        return batchSetAcl(instanceDao.getInstListByAppId(appId), appDesc,
+                resourceService.getRedisVersion(appDesc.getVersionId()));
+    }
+
+    private boolean batchSetAcl(List<InstanceInfo> instanceInfos, AppDesc appDesc, String redisVersion) {
+        if (CollectionUtils.isEmpty(instanceInfos)) {
+            return false;
+        }
+        //提取所有存活节点。
+        List<Jedis> nodeList = Lists.newArrayList();
+        for (InstanceInfo instanceInfo : instanceInfos) {
+            String host = instanceInfo.getIp();
+            try {
+                int port = instanceInfo.getPort();
+                int type = instanceInfo.getType();
+                if (instanceInfo.isOffline()) {
+                    logger.info("instanceInfo {}:{} is offline", host, port);
+                    continue;
+                }
+                if (TypeUtil.isRedisCluster(type) || TypeUtil.isRedisStandalone(type)) {
+                    Jedis jedis = redisCenter.getJedis(host, port, appDesc.getAppPassword());
+                    nodeList.add(jedis);
+                }
+            } catch (Exception e) {
+                logger.error(e.getMessage(), e);
+                return false;
+            }
+        }
+        //打印需要配置acl的节点信息
+        logger.warn("collect nodes done,list:{}", nodeList);
+        for (Jedis jedis : nodeList) {
+            logger.warn("set-acl-node:" + JedisUtil.getHostPort(jedis) + " isRun:" + redisCenter.isRun(jedis.getClient().getHost(), jedis.getClient().getPort(), appDesc.getAppPassword()));
+        }
+        try {
+            for (Jedis jedis : nodeList) {
+                boolean isSet = setInstanceAcl(jedis, appDesc.getAppPassword(), appDesc.getAclAdminPassword(), appDesc.getAclReadonlyPassword(), redisVersion);
+                if(!isSet){
+                    logger.error("set-acl-node:{}, fail", JedisUtil.getHostPort(jedis));
+                    return false;
+                }
+            }
+            //检测所有acl用户是否已配置
+            boolean allAuth = checkAclUsers(nodeList);
+            if (!allAuth) {
+                logger.warn("set-acl-error, please check");
+            }
+            return allAuth;
+        } finally {
+            close(nodeList);
+        }
+    }
+
+    @Override
+    public boolean isAclSet(Long appId) {
+        AppDesc appDesc = appId == null ? null : appDao.getAppDescById(appId);
+        if (appDesc == null) {
+            return false;
+        }
+        List<String> presetUsers = Arrays.stream(AclUserEnum.values())
+                .map(AclUserEnum::getUsername).collect(Collectors.toList());
+        List<InstanceInfo> instanceInfos = instanceDao.getInstListByAppId(appId);
+        if (CollectionUtils.isEmpty(instanceInfos)) {
+            return false;
+        }
+        // 节点范围与 batchSetAcl 保持一致，只要有一个节点缺用户就视为未设置
+        for (InstanceInfo instanceInfo : instanceInfos) {
+            int type = instanceInfo.getType();
+            if (instanceInfo.isOffline() || !(TypeUtil.isRedisCluster(type) || TypeUtil.isRedisStandalone(type))) {
+                continue;
+            }
+            String host = instanceInfo.getIp();
+            int port = instanceInfo.getPort();
+            // cachecloud 管理员用户不存在时认证失败返回 null，即未设置
+            try (Jedis jedis = redisCenter.getAdminJedis(host, port, appDesc.getAclAdminPassword())) {
+                if (jedis == null) {
+                    logger.info("isAclSet {}:{} admin acl user auth failed", host, port);
+                    return false;
+                }
+                List<String> users = jedis.aclUsers();
+                if (users == null || !users.containsAll(presetUsers)) {
+                    logger.info("isAclSet {}:{} acl users:{}", host, port, users);
+                    return false;
+                }
+            } catch (Exception e) {
+                logger.error("isAclSet {}:{} check error", host, port, e);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // 判断acl用户是否添加了三个
+    private boolean checkAclUsers(List<Jedis> nodes) {
+        for (Jedis jedis : nodes) {
+            try {
+                List<String> aclList = jedis.aclList();
+                if (CollectionUtils.isEmpty(aclList) || aclList.size() < 3) {
+                    return false;
+                }
+            } catch (Exception e) {
+                logger.error("node-check-acl-failed: node={} error={}", JedisUtil.getHostPort(jedis),
+                         e.getMessage());
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean setInstanceAcl(Long appId, AppDesc appDesc, String host, Integer port) {
+        if (appId == null && appDesc == null) {
+            logger.warn("app info is null");
+            return false;
+        }
+        if(appDesc == null){
+            appDesc = appDao.getAppDescById(appId);
+        }
+        if (appDesc == null) {
+            logger.error("appId = {} not exist", appId);
+            return false;
+        }
+        // 获取redis版本，必须大于6.0.0
+        boolean versionMeet = resourceService.checkRedisVersionGreater(appDesc.getVersionId(), new int[]{6});
+        if(!versionMeet){
+            return true;
+        }
+        // 获取redis版本，用于灵活获取各redis版本acl配置
+        String redisVersion = resourceService.getRedisVersion(appDesc.getVersionId());
+
+        try (Jedis jedis = redisCenter.getJedis(host, port, appDesc.getAppPassword())) {
+            return setInstanceAcl(jedis, appDesc.getAppPassword(), appDesc.getAclAdminPassword(),
+                    appDesc.getAclReadonlyPassword(), redisVersion);
+        } catch (Exception defaultError) {
+            // A previous attempt may have restricted the default user before CONFIG REWRITE completed.
+            logger.warn("set ACL with default user failed for {}:{}, retrying as admin", host, port, defaultError);
+        }
+        try (Jedis admin = redisCenter.getAdminJedis(host, port, appDesc.getAclAdminPassword())) {
+            return setInstanceAcl(admin, appDesc.getAppPassword(), appDesc.getAclAdminPassword(),
+                    appDesc.getAclReadonlyPassword(), redisVersion);
+        } catch (Exception e) {
+            logger.error("set ACL failed with both default and admin users for {}:{}", host, port, e);
+            return false;
+        }
+    }
+
+    private boolean setInstanceAcl(Jedis jedis, String defaultPwd, String adminPwd, String readonlyPwd, String redisVersion){
+        List<String> defaultRule = AclUserEnum.getAclRule(AclUserEnum.DEFAULT, redisVersion).stream().map(rule -> String.format(rule, defaultPwd)).collect(Collectors.toList());
+        List<String> adminRule = AclUserEnum.getAclRule(AclUserEnum.ADMIN, redisVersion).stream().map(rule -> String.format(rule, adminPwd)).collect(Collectors.toList());
+        List<String> readonlyRule = AclUserEnum.getAclRule(AclUserEnum.READONLY, redisVersion).stream().map(rule -> String.format(rule, readonlyPwd)).collect(Collectors.toList());
+        //创建执行服务, 提交执行
+        //兼容 loading状态
+        int retryTimes = 0;
+        while(retryTimes++ < 3){
+            try{
+                jedis.aclSetUser(AclUserEnum.ADMIN.getUsername(), adminRule.toArray(new String[adminRule.size()]));
+                jedis.auth(AclUserEnum.ADMIN.getUsername(), adminPwd);
+                jedis.aclSetUser(AclUserEnum.DEFAULT.getUsername(), defaultRule.toArray(new String[defaultRule.size()]));
+                jedis.aclSetUser(AclUserEnum.READONLY.getUsername(), readonlyRule.toArray(new String[readonlyRule.size()]));
+                jedis.configRewrite();
+                return true;
+            }catch (JedisDataException e){
+                if(e.getMessage() != null && e.getMessage().contains("loading")){
+                    logger.error("to setInstanceAcl error, instance is loading, retry, retryTimes: {}", retryTimes);
+                    boolean loadFinish = redisCenter.checkLoadFinish(jedis, 5);
+                    logger.error("to setInstanceAcl error, instance loadFinish: {}", loadFinish);
+                    if(!loadFinish){
+                        throw e;
+                    }
+                }else {
+                    throw e;
+                }
+            }
+        }
+        logger.error("ACL setup did not complete after loading retries");
+        return false;
+    }
+
+    @Override
+    public boolean copyInstanceAcl(Long appId, AppDesc appDesc, String destinationHost, Integer destinationPort,
+                                   String sourceHost, Integer sourcePort) {
+        if (StringUtils.isBlank(sourceHost) || sourcePort == null || sourcePort <= 0) return false;
+        return getAndSetInstanceAclByMaster(appId, appDesc, destinationHost, destinationPort, sourceHost, sourcePort);
+    }
+
+    public boolean getAndSetInstanceAclByMaster(Long appId, AppDesc appDesc, String host, Integer port, String masterHost, Integer masterPort) {
+        if (appId == null && appDesc == null) {
+            logger.warn("app info is null");
+            return false;
+        }
+        if(appDesc == null){
+            appDesc = appDao.getAppDescById(appId);
+        }
+        if (appDesc == null) {
+            logger.error("appId = {} not exist", appId);
+            return false;
+        }
+        // 获取redis版本，必须大于6.0.0
+        boolean versionMeet = resourceService.checkRedisVersionGreater(appDesc.getVersionId(), new int[]{6});
+        if(!versionMeet){
+            return true;
+        }
+        if (StringUtils.isEmpty(masterHost) || masterPort == null || masterPort == 0) {
+            return true;
+        }
+        try(
+            Jedis jedis = redisCenter.getJedis(host, port, appDesc.getAppPassword());
+            Jedis masterJedis = redisCenter.getAdminJedis(masterHost, masterPort, appDesc.getAclAdminPassword());
+        ) {
+            return this.getAndSetInstanceAclByMaster(masterJedis, jedis, appDesc.getAclAdminPassword());
+        } catch (Exception e) {
+            logger.error(e.getMessage(), e);
+            return false;
+        }
+    }
+
+    private boolean getAndSetInstanceAclByMaster(Jedis masterAdminJedis, Jedis jedis, String adminPwd){
+        int retryTimes = 0;
+        while(retryTimes++ < 3){
+            try{
+                List<String> defaultRule = getAclUserRule(masterAdminJedis, AclUserEnum.DEFAULT.getUsername());
+                List<String> adminRule = getAclUserRule(masterAdminJedis, AclUserEnum.ADMIN.getUsername());
+                List<String> readonlyRule = getAclUserRule(masterAdminJedis, AclUserEnum.READONLY.getUsername());
+                if (defaultRule == null || adminRule == null || readonlyRule == null){
+                    logger.error("source ACL user is missing; refusing to report a successful copy");
+                    return false;
+                }
+                jedis.aclSetUser(AclUserEnum.ADMIN.getUsername(), adminRule.toArray(new String[adminRule.size()]));
+                jedis.auth(AclUserEnum.ADMIN.getUsername(), adminPwd);
+                jedis.aclSetUser(AclUserEnum.DEFAULT.getUsername(), defaultRule.toArray(new String[defaultRule.size()]));
+                jedis.aclSetUser(AclUserEnum.READONLY.getUsername(), readonlyRule.toArray(new String[readonlyRule.size()]));
+                jedis.configRewrite();
+                return true;
+            }catch (JedisDataException e){
+                if(e.getMessage() != null && e.getMessage().contains("loading")){
+                    logger.error("to getAndSetInstanceAcl error, instance is loading, retry, retryTimes: {}", retryTimes);
+                    boolean loadFinish = redisCenter.checkLoadFinish(jedis, 5);
+                    logger.error("to getAndSetInstanceAcl error, instance loadFinish: {}", loadFinish);
+                    if(!loadFinish){
+                        throw e;
+                    }
+                }else {
+                    throw e;
+                }
+            }
+        }
+        logger.error("ACL copy did not complete after loading retries");
+        return false;
+    }
+
+    /**
+     * 读取用户 ACL 并还原为 ACL SETUSER 可用的规则(flags, #密码hash, keys, commands, channels)。
+     * jedis 3.7 的 AccessControlUser 不解析 channels, 且 redis 6.x 返回数组、7.x 返回字符串,
+     * 所以这里直接解析 ACL GETUSER 的原始应答。
+     * @return 用户不存在时返回 null
+     */
+    private List<String> getAclUserRule(Jedis adminJedis, String username) {
+        Object reply = adminJedis.sendCommand(Protocol.Command.ACL, "GETUSER", username);
+        if (!(reply instanceof List)) {
+            return null;
+        }
+        List<?> fields = (List<?>) reply;
+        Map<String, Object> user = new HashMap<>();
+        for (int i = 0; i + 1 < fields.size(); i += 2) {
+            user.put(aclText(fields.get(i)), fields.get(i + 1));
+        }
+        if (user.isEmpty()) {
+            return null;
+        }
+        List<String> rule = new ArrayList<>(aclTokens(user.get("flags")));
+        for (String hash : aclTokens(user.get("passwords"))) {
+            rule.add(ConstUtils.POUND + hash);
+        }
+        for (String key : aclTokens(user.get("keys"))) {
+            rule.add(handleAclKeyPattern(key));
+        }
+        rule.addAll(aclTokens(user.get("commands")));
+        for (String channel : aclTokens(user.get("channels"))) {
+            rule.add(handleAclChannelPattern(channel));
+        }
+        return rule;
+    }
+
+    private String aclText(Object value) {
+        return value instanceof byte[] ? SafeEncoder.encode((byte[]) value) : String.valueOf(value);
+    }
+
+    /** 数组按元素返回, 字符串(redis 7)按空格拆分 */
+    private List<String> aclTokens(Object value) {
+        List<String> tokens = new ArrayList<>();
+        if (value == null) {
+            return tokens;
+        }
+        if (value instanceof List) {
+            for (Object item : (List<?>) value) {
+                tokens.addAll(aclTokens(item));
+            }
+            return tokens;
+        }
+        for (String token : aclText(value).split(" ")) {
+            if (StringUtils.isNotBlank(token)) {
+                tokens.add(token);
+            }
+        }
+        return tokens;
+    }
+
+    private String handleAclChannelPattern(String channel){
+        return channel.startsWith("&") || channel.startsWith("%") ? channel : "&" + channel;
+    }
+
+    private String handleAclKeyPattern(String key){
+        return key.startsWith("~") || key.startsWith("%") ? key : "~" + key;
     }
 
     private void close(List<Jedis> list) {
