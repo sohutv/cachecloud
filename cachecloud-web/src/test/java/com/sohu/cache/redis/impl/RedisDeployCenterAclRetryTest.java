@@ -8,12 +8,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.springframework.test.util.ReflectionTestUtils;
 import redis.clients.jedis.Jedis;
-import redis.clients.jedis.Protocol;
+import redis.clients.jedis.exceptions.JedisDataException;
+import redis.clients.jedis.resps.AccessControlUser;
 
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
-import redis.clients.jedis.exceptions.JedisDataException;
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,17 +38,10 @@ class RedisDeployCenterAclRetryTest {
         Jedis replica = mock(Jedis.class);
         when(redis.getJedis("10.0.0.1", 6379, app.getAppPassword())).thenReturn(destination);
         when(redis.getAdminJedis("10.0.0.2", 6379, app.getAclAdminPassword())).thenReturn(replica);
-        // ACL GETUSER 原始应答: redis 6.x 为数组, 7.x 的 keys/commands 为字符串
-        List<Object> reply = Arrays.<Object>asList(
-                "flags", Collections.singletonList("on"),
-                "passwords", Collections.singletonList("original-hash"),
-                "commands", "+@all",
-                "keys", "~*",
-                "channels", "");
-        when(replica.sendCommand(eq(Protocol.Command.ACL), eq("GETUSER"), anyString())).thenReturn(reply);
+        when(replica.aclGetUser(anyString())).thenReturn(aclUser("original-hash"));
 
         assertTrue(deploy.copyInstanceAcl(1L, app, "10.0.0.1", 6379, "10.0.0.2", 6379));
-        verify(replica).sendCommand(Protocol.Command.ACL, "GETUSER", AclUserEnum.ADMIN.getUsername());
+        verify(replica).aclGetUser(AclUserEnum.ADMIN.getUsername());
         verify(destination).aclSetUser(AclUserEnum.DEFAULT.getUsername(), "on", "#original-hash", "~*", "+@all");
         verify(destination).configRewrite();
     }
@@ -66,7 +60,7 @@ class RedisDeployCenterAclRetryTest {
         Jedis source = mock(Jedis.class);
         when(redis.getJedis("10.0.0.1", 6379, app.getAppPassword())).thenReturn(destination);
         when(redis.getAdminJedis("10.0.0.2", 6379, app.getAclAdminPassword())).thenReturn(source);
-        when(source.sendCommand(eq(Protocol.Command.ACL), eq("GETUSER"), anyString()))
+        when(source.aclGetUser(anyString()))
                 .thenThrow(new JedisDataException("LOADING Redis is loading the dataset in memory"));
         when(redis.checkLoadFinish(destination, 5)).thenReturn(true);
 
@@ -90,7 +84,7 @@ class RedisDeployCenterAclRetryTest {
         when(redis.getAdminJedis("10.0.0.2", 6379, app.getAclAdminPassword())).thenReturn(slave);
 
         assertFalse(deploy.copyInstanceAcl(1L, app, "10.0.0.1", 6379, "10.0.0.2", 6379));
-        verify(slave).sendCommand(Protocol.Command.ACL, "GETUSER", AclUserEnum.DEFAULT.getUsername());
+        verify(slave).aclGetUser(AclUserEnum.DEFAULT.getUsername());
         verify(destination, never()).aclSetUser(anyString(), any(String[].class));
     }
 
@@ -110,11 +104,21 @@ class RedisDeployCenterAclRetryTest {
         Jedis admin = mock(Jedis.class);
         when(redis.getJedis("10.0.0.1", 6379, app.getAppPassword())).thenReturn(defaultUser);
         when(redis.getAdminJedis("10.0.0.1", 6379, app.getAclAdminPassword())).thenReturn(admin);
-        when(defaultUser.aclSetUser(eq(AclUserEnum.ADMIN.getUsername()), ArgumentMatchers.<String>any()))
+        when(defaultUser.aclSetUser(eq(AclUserEnum.ADMIN.getUsername()), ArgumentMatchers.any(String[].class)))
                 .thenThrow(new JedisDataException("NOPERM this user has no permissions to run ACL"));
 
         assertTrue(deploy.setInstanceAcl(1L, app, "10.0.0.1", 6379));
-        verify(admin).aclSetUser(eq(AclUserEnum.ADMIN.getUsername()), ArgumentMatchers.<String>any());
+        verify(admin).aclSetUser(eq(AclUserEnum.ADMIN.getUsername()), ArgumentMatchers.any(String[].class));
         verify(admin).configRewrite();
+    }
+
+    private static AccessControlUser aclUser(String passwordHash) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("flags", Collections.singletonList("on"));
+        map.put("passwords", Collections.singletonList(passwordHash));
+        map.put("commands", "+@all");
+        map.put("keys", "~*");
+        map.put("channels", "");
+        return new AccessControlUser(map);
     }
 }

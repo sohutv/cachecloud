@@ -1,6 +1,6 @@
 package com.sohu.cache.web.service.impl;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import com.sohu.cache.alert.EmailComponent;
 import com.sohu.cache.constant.RedisConstant;
 import com.sohu.cache.dao.InstanceDao;
@@ -28,7 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import redis.clients.jedis.Jedis;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;

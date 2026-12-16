@@ -3,8 +3,8 @@ package com.sohu.cache.entity;
 import java.io.Serializable;
 import java.util.Date;
 
+import com.alibaba.fastjson2.JSONObject;
 import lombok.Data;
-import net.sf.json.JSONObject;
 import com.sohu.cache.constant.AppAuditLogTypeEnum;
 
 /**
@@ -80,7 +80,7 @@ public class AppAuditLog implements Serializable {
         log.setAppAuditId(appAuditId);
         log.setType(type.value());
         log.setCreateTime(new Date());
-        log.setInfo(JSONObject.fromObject(appDesc).toString());
+        log.setInfo(JSONObject.toJSONString(appDesc));
         return log;
     }
 

@@ -1,6 +1,6 @@
 package com.sohu.cache.web.controller;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import com.sohu.cache.async.AsyncThreadPoolFactory;
 import com.sohu.cache.async.KeyCallable;
 import com.sohu.cache.constant.*;

@@ -1,6 +1,6 @@
 package com.sohu.cache.stats.app.impl;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import com.google.common.collect.Maps;
 import com.sohu.cache.constant.AppTopology;
 import com.sohu.cache.constant.TimeDimensionalityEnum;
@@ -75,8 +75,8 @@ public class AppStatsCenterImpl implements AppStatsCenter {
 
     @Override
     public List<AppStats> getAppStatsListByMinuteTime(long appId, long beginTime, long endTime) {
-        Assert.isTrue(appId > 0);
-        Assert.isTrue(beginTime > 0 && endTime > 0);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.isTrue(beginTime > 0 && endTime > 0, "invalid argument: beginTime > 0 && endTime > 0");
 
         List<AppStats> appStatsList = null;
         try {
@@ -97,8 +97,8 @@ public class AppStatsCenterImpl implements AppStatsCenter {
      */
     @Override
     public List<AppStats> getAppStatsList(final long appId, long beginTime, long endTime, TimeDimensionalityEnum timeDimensionalityEnum) {
-        Assert.isTrue(appId > 0);
-        Assert.isTrue(beginTime > 0 && endTime > 0);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.isTrue(beginTime > 0 && endTime > 0, "invalid argument: beginTime > 0 && endTime > 0");
 
         List<AppStats> appStatsList = null;
         try {
@@ -123,8 +123,8 @@ public class AppStatsCenterImpl implements AppStatsCenter {
      */
     @Override
     public List<AppDailyData> getAppHitRatioList(final long appId, long beginDate, long endDate) {
-        Assert.isTrue(appId > 0);
-        Assert.isTrue(beginDate > 0 && endDate > 0);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.isTrue(beginDate > 0 && endDate > 0, "invalid argument: beginDate > 0 && endDate > 0");
 
         List<AppDailyData> appStatsList = null;
         try {
@@ -157,17 +157,17 @@ public class AppStatsCenterImpl implements AppStatsCenter {
      */
     @Override
     public AppStats getOneAppStats(final long appId, long beginTime, long endTime) {
-        Assert.isTrue(appId > 0);
-        Assert.isTrue(beginTime > 0 && endTime > 0);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.isTrue(beginTime > 0 && endTime > 0, "invalid argument: beginTime > 0 && endTime > 0");
         AppStats appStats = appStatsDao.getOneAppStatsByMinute(appId, beginTime, endTime);
         return appStats;
     }
 
     @Override
     public List<AppCommandStats> getTop5AppCommandStatsList(final long appId, long begin, long end) {
-        Assert.isTrue(appId > 0);
-        Assert.isTrue(begin > 0L);
-        Assert.isTrue(end > 0L);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.isTrue(begin > 0L, "invalid argument: begin > 0L");
+        Assert.isTrue(end > 0L, "invalid argument: end > 0L");
 
         List<AppCommandStats> topAppCmdList = null;
         try {
@@ -180,9 +180,9 @@ public class AppStatsCenterImpl implements AppStatsCenter {
 
     @Override
     public List<AppCommandStats> getTopLimitAppCommandStatsList(long appId, long begin, long end, int limit) {
-        Assert.isTrue(appId > 0);
-        Assert.isTrue(begin > 0L);
-        Assert.isTrue(end > 0L);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.isTrue(begin > 0L, "invalid argument: begin > 0L");
+        Assert.isTrue(end > 0L, "invalid argument: end > 0L");
 
         List<AppCommandStats> topAppCmdList = null;
         try {
@@ -201,7 +201,7 @@ public class AppStatsCenterImpl implements AppStatsCenter {
      */
     @Override
     public Map<AppTopology, Object> queryAppTopology(final long appId) {
-        Assert.isTrue(appId > 0);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
 
         Map<AppTopology, Object> appTopologyMap = new HashMap<AppTopology, Object>();
         AppDesc appDesc = null;

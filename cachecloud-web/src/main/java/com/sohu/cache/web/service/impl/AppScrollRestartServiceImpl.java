@@ -1,6 +1,6 @@
 package com.sohu.cache.web.service.impl;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import com.sohu.cache.constant.AppDescEnum;
 import com.sohu.cache.constant.InstanceStatusEnum;
 import com.sohu.cache.dao.ConfigRestartRecordDao;
@@ -1579,9 +1579,9 @@ public class AppScrollRestartServiceImpl implements AppScrollRestartService {
             try {
                 for (String configName : configNameSet) {
                     try {
-                        List<String> strings = jedis.configGet(configName);
-                        if (strings != null && strings.size() > 1) {
-                            configValue = strings.get(1);
+                        Map<String, String> configMap = jedis.configGet(configName);
+                        if (configMap != null && configMap.containsKey(configName)) {
+                            configValue = configMap.get(configName);
                         }
                     } catch (Exception e) {
                         if (e instanceof JedisConnectionException) {

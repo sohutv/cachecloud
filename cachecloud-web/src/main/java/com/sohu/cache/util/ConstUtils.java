@@ -271,9 +271,13 @@ public class ConstUtils {
     /**
      * redis 各版本用户的acl配置
      */
-    public static String REDIS_VERSION_ACL_USER_COMMON_RULE = null;
+    public static final String DEFAULT_REDIS_VERSION_ACL_USER_COMMON_RULE = "{\"default\":[\"allchannels\",\"allkeys\", \"allcommands\"],\"cachecloud\":[\"on\",\">%s\",\"~*\",\"allchannels\",\"+@all\"],\"readonly\":[\"on\",\">%s\",\"allkeys\",\"-@all\",\"+@read\"]}";
 
-    public static String REDIS_VERSION_ACL_USER_SPECIAL_RULE = null;
+    public static final String DEFAULT_REDIS_VERSION_ACL_USER_SPECIAL_RULE = "{\"6.2\":{\"default\":{\"include\":[],\"exclude\":[]},\"cachecloud\":{\"include\":[],\"exclude\":[]},\"readonly\":{\"include\":[],\"exclude\":[]}},\"7.0\":{\"default\":{\"include\":[],\"exclude\":[]},\"cachecloud\":{\"include\":[],\"exclude\":[]},\"readonly\":{\"include\":[],\"exclude\":[]}},\"7.4\":{\"default\":{\"include\":[],\"exclude\":[]},\"cachecloud\":{\"include\":[],\"exclude\":[]},\"readonly\":{\"include\":[],\"exclude\":[]}},\"8.0\":{\"default\":{\"include\":[],\"exclude\":[]},\"cachecloud\":{\"include\":[],\"exclude\":[]},\"readonly\":{\"include\":[],\"exclude\":[]}},\"8.2\":{\"default\":{\"include\":[],\"exclude\":[]},\"cachecloud\":{\"include\":[],\"exclude\":[]},\"readonly\":{\"include\":[],\"exclude\":[]}},\"8.4\":{\"default\":{\"include\":[],\"exclude\":[]},\"cachecloud\":{\"include\":[],\"exclude\":[]},\"readonly\":{\"include\":[],\"exclude\":[]}}}";
+
+    public static String REDIS_VERSION_ACL_USER_COMMON_RULE = DEFAULT_REDIS_VERSION_ACL_USER_COMMON_RULE;
+
+    public static String REDIS_VERSION_ACL_USER_SPECIAL_RULE = DEFAULT_REDIS_VERSION_ACL_USER_SPECIAL_RULE;
 
 
     /**

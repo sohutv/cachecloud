@@ -277,9 +277,9 @@ public class InstanceStatsCenterImpl implements InstanceStatsCenter {
     @Override
     public boolean saveStandardStats(Map<String, Object> infoMap, Map<String, Object> clusterInfoMap, String ip,
                                      int port, String dbType) {
-        Assert.isTrue(infoMap != null && infoMap.size() > 0);
-        Assert.isTrue(StringUtils.isNotBlank(ip));
-        Assert.isTrue(port > 0);
+        Assert.isTrue(infoMap != null && infoMap.size() > 0, "invalid argument: infoMap != null && infoMap.size() > 0");
+        Assert.isTrue(StringUtils.isNotBlank(ip), "invalid argument: StringUtils.isNotBlank(ip)");
+        Assert.isTrue(port > 0, "invalid argument: port > 0");
         Assert.isTrue(infoMap.containsKey(ConstUtils.COLLECT_TIME), ConstUtils.COLLECT_TIME + " not in infoMap");
         long collectTime = MapUtils.getLong(infoMap, ConstUtils.COLLECT_TIME);
         StandardStats ss = new StandardStats();
@@ -304,9 +304,9 @@ public class InstanceStatsCenterImpl implements InstanceStatsCenter {
 
     @Override
     public Map<String, Object> queryStandardInfoMap(long collectTime, String ip, int port, String dbType) {
-        Assert.isTrue(StringUtils.isNotBlank(ip));
-        Assert.isTrue(port > 0);
-        Assert.isTrue(collectTime > 0);
+        Assert.isTrue(StringUtils.isNotBlank(ip), "invalid argument: StringUtils.isNotBlank(ip)");
+        Assert.isTrue(port > 0, "invalid argument: port > 0");
+        Assert.isTrue(collectTime > 0, "invalid argument: collectTime > 0");
         StandardStats ss = standardStatsDao.getStandardStats(collectTime, ip, port, dbType);
         if (ss != null) {
             Map<String, Object> infoMap = ss.getInfoMap();
@@ -321,10 +321,10 @@ public class InstanceStatsCenterImpl implements InstanceStatsCenter {
     @Override
     public List<Map<String, Object>> queryDiffMapList(long beginTime, long endTime, String ip, int port,
                                                       String dbType) {
-        Assert.isTrue(StringUtils.isNotBlank(ip));
-        Assert.isTrue(port > 0);
-        Assert.isTrue(beginTime > 0);
-        Assert.isTrue(endTime > 0);
+        Assert.isTrue(StringUtils.isNotBlank(ip), "invalid argument: StringUtils.isNotBlank(ip)");
+        Assert.isTrue(port > 0, "invalid argument: port > 0");
+        Assert.isTrue(beginTime > 0, "invalid argument: beginTime > 0");
+        Assert.isTrue(endTime > 0, "invalid argument: endTime > 0");
         List<StandardStats> list = standardStatsDao.getDiffJsonList(beginTime, endTime, ip, port, dbType);
         if (list == null || list.isEmpty()) {
             return new ArrayList<Map<String, Object>>(0);

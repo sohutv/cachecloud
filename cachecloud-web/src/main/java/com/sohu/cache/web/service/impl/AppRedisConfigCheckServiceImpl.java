@@ -1,6 +1,7 @@
 package com.sohu.cache.web.service.impl;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import com.sohu.cache.constant.AppStatusEnum;
 import com.sohu.cache.constant.InstanceStatusEnum;
 import com.sohu.cache.dao.AppDao;
@@ -167,9 +168,9 @@ public class AppRedisConfigCheckServiceImpl implements AppRedisConfigCheckServic
         // 1.获取连接
         final Jedis jedis = redisCenter.getAdminJedis(appDesc.getAppId(), instanceInfo.getIp(), instanceInfo.getPort(), 5000, 5000);
         try {
-            List<String> strings = jedis.configGet(configName);
-            if(strings != null && strings.size() > 1){
-                configValue = strings.get(1);
+            Map<String, String> configMap = jedis.configGet(configName);
+            if(configMap != null && configMap.containsKey(configName)){
+                configValue = configMap.get(configName);
             }
         } catch (Exception e) {
             if(e instanceof JedisConnectionException){
@@ -277,7 +278,7 @@ public class AppRedisConfigCheckServiceImpl implements AppRedisConfigCheckServic
         List<AppRedisConfigCheckResult> configCheckResults = new ArrayList<>();
         String resultStr = assistRedisService.get(REDIS_CHECK_RESULT_KEY + uuid);
         if(!StringUtil.isBlank(resultStr)){
-            configCheckResults = JSONObject.parseArray(resultStr, AppRedisConfigCheckResult.class);
+            configCheckResults = JSON.parseArray(resultStr, AppRedisConfigCheckResult.class);
         }
         return configCheckResults;
     }

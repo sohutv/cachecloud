@@ -1,6 +1,6 @@
 package com.sohu.cache.login;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * Created by yijunzhang

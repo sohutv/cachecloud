@@ -1,6 +1,7 @@
 package com.sohu.cache.task.tasks.install;
 
-import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
 import com.sohu.cache.constant.AclUserEnum;
 import com.sohu.cache.entity.AppDesc;
 import com.sohu.cache.entity.SystemResource;
@@ -104,7 +105,7 @@ public class RedisSentinelInstallTask extends BaseTask {
 
         //parse
         String masterRedisNodeStr = MapUtils.getString(paramMap, TaskConstants.MASTER_REDIS_SERVER_NODES);
-        masterRedisServerNodes = JSONArray.parseArray(masterRedisNodeStr, RedisServerNode.class);
+        masterRedisServerNodes = JSON.parseArray(masterRedisNodeStr, RedisServerNode.class);
         if (CollectionUtils.isEmpty(masterRedisServerNodes)) {
             logger.error(marker, "task {} masterRedisNodes is empty", taskId);
             return TaskFlowStatusEnum.ABORT;

@@ -8,6 +8,7 @@ import com.sohu.cache.entity.AppDesc;
 import com.sohu.cache.entity.InstanceInfo;
 import com.sohu.cache.entity.InstanceReshardProcess;
 import com.sohu.cache.entity.SystemResource;
+import com.sohu.cache.redis.util.JedisUtil;
 import com.sohu.cache.util.IdempotentConfirmer;
 import com.sohu.cache.util.TypeUtil;
 import com.sohu.cache.web.enums.BooleanEnum;
@@ -354,10 +355,10 @@ public class RedisClusterReshard {
                             fixVer = versionList.get(2);
                         }
                         if(bigVer < 4 || (bigVer == 4 && smallVer == 0 && fixVer < 7)){
-                            response = source.migrate(target.getClient().getHost(), target.getClient().getPort(),
+                            response = source.migrate(JedisUtil.getHost(target), JedisUtil.getPort(target),
                                     key, 0, migrateTimeout * (migrateTimeOutFactor++));
                         }else{
-                            response = source.migrate(target.getClient().getHost(), target.getClient().getPort(),
+                            response = source.migrate(JedisUtil.getHost(target), JedisUtil.getPort(target),
                                     0, migrateTimeout * (migrateTimeOutFactor++), MigrateParams.migrateParams().auth(password), key);
                         }
                         return response != null && (response.equalsIgnoreCase("OK") || response.equalsIgnoreCase("NOKEY"));
@@ -381,8 +382,8 @@ public class RedisClusterReshard {
                 List<HostAndPort> masterNodesList = getMasterNodeList(appId);
                 // 增加cluster SETSLOT slot NODE node-id sequence
                 // target, source, and optional other master nodes
-                HostAndPort targetHostPort = new HostAndPort(target.getClient().getHost(), target.getClient().getPort());
-                HostAndPort sourceHostPort = new HostAndPort(source.getClient().getHost(), source.getClient().getPort());
+                HostAndPort targetHostPort = new HostAndPort(JedisUtil.getHost(target), JedisUtil.getPort(target));
+                HostAndPort sourceHostPort = new HostAndPort(JedisUtil.getHost(source), JedisUtil.getPort(source));
                 masterNodesList = masterNodesList.stream().
                         filter(hostAndPort -> !hostAndPort.equals(targetHostPort) && !hostAndPort.equals(sourceHostPort))
                         .collect(Collectors.toList());
@@ -471,7 +472,7 @@ public class RedisClusterReshard {
     }
 
     private String failedInfo(Jedis jedis, int slot) {
-        return String.format(" failed %s:%d slot=%d", jedis.getClient().getHost(), jedis.getClient().getPort(), slot);
+        return String.format(" failed %s:%d slot=%d", JedisUtil.getHost(jedis), JedisUtil.getPort(jedis), slot);
     }
 
     /**
@@ -509,14 +510,14 @@ public class RedisClusterReshard {
         if (nodeIdCachedMap.get(nodeKey) != null) {
             return nodeIdCachedMap.get(nodeKey);
         } else {
-            String nodeId = redisCenter.getNodeId(appId, jedis.getClient().getHost(), jedis.getClient().getPort());
+            String nodeId = redisCenter.getNodeId(appId, JedisUtil.getHost(jedis), JedisUtil.getPort(jedis));
             nodeIdCachedMap.put(nodeKey, nodeId);
             return nodeId;
         }
     }
 
     protected String getNodeKey(Jedis jedis) {
-        return jedis.getClient().getHost() + ":" + jedis.getClient().getPort();
+        return JedisUtil.getHost(jedis) + ":" + JedisUtil.getPort(jedis);
     }
 
     public void setMigrateTimeout(int migrateTimeout) {

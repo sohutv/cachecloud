@@ -7,6 +7,7 @@ import com.sohu.cache.inspect.InspectParamEnum;
 import com.sohu.cache.inspect.Inspector;
 import com.sohu.cache.redis.RedisCenter;
 import com.sohu.cache.redis.enums.RedisInfoEnum;
+import com.sohu.cache.redis.util.JedisUtil;
 import com.sohu.cache.util.IdempotentConfirmer;
 import com.sohu.cache.util.TypeUtil;
 
@@ -146,7 +147,7 @@ public class RedisIsolationPersistenceInspector extends BaseAlertService impleme
                 try {
                     persistenceInfo = jedis.info("Persistence");
                 } catch (Exception e) {
-                    logger.warn(e.getMessage() + "-{}:{}", jedis.getClient().getHost(), jedis.getClient().getPort(), e.getMessage());
+                    logger.warn(e.getMessage() + "-{}:{}", JedisUtil.getHost(jedis), JedisUtil.getPort(jedis), e.getMessage());
                 }
                 boolean isOk = StringUtils.isNotBlank(persistenceInfo);
                 if (isOk) {
@@ -156,7 +157,7 @@ public class RedisIsolationPersistenceInspector extends BaseAlertService impleme
             }
         }.run();
         if (!isInfo) {
-            logger.error("{}:{} info Persistence failed", jedis.getClient().getHost(), jedis.getClient().getPort());
+            logger.error("{}:{} info Persistence failed", JedisUtil.getHost(jedis), JedisUtil.getPort(jedis));
             return Collections.emptyMap();
         }
         String persistenceInfo = builder.toString();

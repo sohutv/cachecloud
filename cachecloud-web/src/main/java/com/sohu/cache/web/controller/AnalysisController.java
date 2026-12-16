@@ -1,6 +1,6 @@
 package com.sohu.cache.web.controller;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import com.sohu.cache.constant.AppAuditType;
 import com.sohu.cache.dao.AppAuditDao;
 import com.sohu.cache.dao.InstanceBigKeyDao;
@@ -23,10 +23,10 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
-import redis.clients.jedis.Tuple;
+import redis.clients.jedis.resps.Tuple;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -95,7 +95,7 @@ public class AnalysisController extends BaseController {
 
         //idle
         String idleKeyResultKey = ConstUtils.getRedisServerIdleKey(appId, auditId);
-        Set<Tuple> idleKeyTuples = assistRedisService.zrangeWithScores(idleKeyResultKey, 0, -1);
+        List<Tuple> idleKeyTuples = assistRedisService.zrangeWithScores(idleKeyResultKey, 0, -1);
         List<ParamCount> idleKeyParamCountList = new ArrayList<ParamCount>();
         for (Tuple tuple : idleKeyTuples) {
             String element = tuple.getElement();
@@ -108,7 +108,7 @@ public class AnalysisController extends BaseController {
 
         //type
         String keyTypeResultKey = ConstUtils.getRedisServerTypeKey(appId, auditId);
-        Set<Tuple> keyTypeTuples = assistRedisService.zrangeWithScores(keyTypeResultKey, 0, -1);
+        List<Tuple> keyTypeTuples = assistRedisService.zrangeWithScores(keyTypeResultKey, 0, -1);
         List<ParamCount> keyTypeParamCountList = new ArrayList<ParamCount>();
         for (Tuple tuple : keyTypeTuples) {
             ParamCount paramCount = new ParamCount(tuple.getElement(), tuple.getScore(), "");
@@ -119,7 +119,7 @@ public class AnalysisController extends BaseController {
 
         //ttl
         String keyTtlResultKey = ConstUtils.getRedisServerTtlKey(appId, auditId);
-        Set<Tuple> keyTtlTuples = assistRedisService.zrangeWithScores(keyTtlResultKey, 0, -1);
+        List<Tuple> keyTtlTuples = assistRedisService.zrangeWithScores(keyTtlResultKey, 0, -1);
         List<ParamCount> keyTtlParamCountList = new ArrayList<ParamCount>();
         for (Tuple tuple : keyTtlTuples) {
             String element = tuple.getElement();
@@ -132,7 +132,7 @@ public class AnalysisController extends BaseController {
 
         //key value size
         String keyValueSizeResultKey = ConstUtils.getRedisServerValueSizeKey(appId, auditId);
-        Set<Tuple> keyValueSizeTuples = assistRedisService.zrangeWithScores(keyValueSizeResultKey, 0, -1);
+        List<Tuple> keyValueSizeTuples = assistRedisService.zrangeWithScores(keyValueSizeResultKey, 0, -1);
         List<ParamCount> keyValueSizeParamCountList = new ArrayList<ParamCount>();
         for (Tuple tuple : keyValueSizeTuples) {
             String element = tuple.getElement();

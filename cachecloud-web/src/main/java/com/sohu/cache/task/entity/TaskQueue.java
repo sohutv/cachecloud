@@ -1,7 +1,7 @@
 package com.sohu.cache.task.entity;
 
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.serializer.SerializerFeature;
+import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.JSONWriter;
 import com.sohu.cache.task.constant.TaskQueueEnum.TaskStatusEnum;
 import lombok.Data;
 import org.apache.commons.collections.CollectionUtils;
@@ -121,7 +121,7 @@ public class TaskQueue {
             return null;
         }
         JSONObject jsonObject = JSONObject.parseObject(param);
-        return JSONObject.toJSONString(jsonObject, SerializerFeature.PrettyFormat);
+        return JSONObject.toJSONString(jsonObject, JSONWriter.Feature.PrettyFormat);
     }
 
     public String getStatusDesc() {

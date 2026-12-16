@@ -1,6 +1,7 @@
 package com.sohu.cache.task.tasks;
 
-import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
 import com.sohu.cache.constant.AppCheckEnum;
 import com.sohu.cache.task.BaseTask;
 import com.sohu.cache.task.constant.InstanceInfoEnum.InstanceStatusEnum;
@@ -134,7 +135,7 @@ public class RedisStandaloneAppDeployTask extends BaseTask {
 
         //redis server machine
         String redisServerMachineStr = MapUtils.getString(paramMap, TaskConstants.REDIS_SERVER_MACHINE_LIST_KEY);
-        redisServerMachineList = JSONArray.parseArray(redisServerMachineStr, String.class);
+        redisServerMachineList = JSON.parseArray(redisServerMachineStr, String.class);
         if (CollectionUtils.isEmpty(redisServerMachineList)) {
             logger.error(marker, "task {} redisServerMachineList is empty", taskId);
             return TaskFlowStatusEnum.ABORT;
@@ -143,7 +144,7 @@ public class RedisStandaloneAppDeployTask extends BaseTask {
         //redis server list
         String redisServerNodesStr = MapUtils.getString(paramMap, TaskConstants.REDIS_SERVER_NODES_KEY);
         if (StringUtils.isNotBlank(redisServerNodesStr)) {
-            redisServerNodes = JSONArray.parseArray(redisServerNodesStr, RedisServerNode.class);
+            redisServerNodes = JSON.parseArray(redisServerNodesStr, RedisServerNode.class);
             if (CollectionUtils.isEmpty(redisServerNodes)) {
                 logger.error(marker, "standalone task {} redisServerNodes is empty", taskId);
                 return TaskFlowStatusEnum.ABORT;

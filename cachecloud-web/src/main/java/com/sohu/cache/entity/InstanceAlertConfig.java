@@ -3,7 +3,7 @@ package com.sohu.cache.entity;
 import java.util.Date;
 import java.util.concurrent.TimeUnit;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import com.sohu.cache.redis.enums.InstanceAlertCheckCycleEnum;
 import com.sohu.cache.redis.enums.InstanceAlertCompareTypeEnum;
 import com.sohu.cache.redis.enums.InstanceAlertTypeEnum;

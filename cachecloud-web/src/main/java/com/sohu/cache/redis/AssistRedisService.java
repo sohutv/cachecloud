@@ -1,6 +1,6 @@
 package com.sohu.cache.redis;
 
-import redis.clients.jedis.Tuple;
+import redis.clients.jedis.resps.Tuple;
 import redis.clients.jedis.params.SetParams;
 
 import java.util.List;
@@ -76,7 +76,7 @@ public interface AssistRedisService {
 
     void zincrby(String key, double score, String member);
 
-    Set<Tuple> zrangeWithScores(String key, long start, long end);
+    List<Tuple> zrangeWithScores(String key, long start, long end);
 
     boolean exists(String key);
 

@@ -42,7 +42,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 import redis.clients.jedis.HostAndPort;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
@@ -217,8 +217,8 @@ public class MachineCenterImpl implements MachineCenter {
      */
     @Override
     public void monitorMachineStats(final long hostId, final String ip) {
-        Assert.isTrue(hostId > 0);
-        Assert.hasText(ip);
+        Assert.isTrue(hostId > 0, "invalid argument: hostId > 0");
+        Assert.hasText(ip, "invalid argument: ip");
 
         MachineStats machineStats = machineStatsDao.getMachineStatsByIp(ip);
         if (machineStats == null) {

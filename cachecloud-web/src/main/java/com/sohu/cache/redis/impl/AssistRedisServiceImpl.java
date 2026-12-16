@@ -12,13 +12,13 @@ import org.springframework.stereotype.Component;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
 import redis.clients.jedis.Protocol;
-import redis.clients.jedis.Tuple;
+import redis.clients.jedis.resps.Tuple;
 import redis.clients.jedis.commands.ProtocolCommand;
 import redis.clients.jedis.exceptions.JedisConnectionException;
 import redis.clients.jedis.params.SetParams;
 import redis.clients.jedis.util.SafeEncoder;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import java.nio.charset.Charset;
 import java.util.Collections;
 import java.util.List;
@@ -615,7 +615,7 @@ public class AssistRedisServiceImpl implements AssistRedisService {
     }
 
     @Override
-    public Set<Tuple> zrangeWithScores(String key, long start, long end) {
+    public List<Tuple> zrangeWithScores(String key, long start, long end) {
         Jedis jedis = null;
         try {
             jedis = getFromJedisPool();

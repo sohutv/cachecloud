@@ -1,5 +1,9 @@
 package com.sohu.cache.configuration;
 
+import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.HttpClients;
+import org.apache.hc.core5.util.Timeout;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,9 +22,16 @@ public class DefaultRestTemplateConfig {
     @ConditionalOnMissingBean(name = "restTemplate")
     @Bean
     RestTemplate restTemplate() {
-        HttpComponentsClientHttpRequestFactory f = new HttpComponentsClientHttpRequestFactory();
+        RequestConfig config = RequestConfig.custom()
+                .setResponseTimeout(Timeout.ofMilliseconds(readTimeout))
+                .build();
+
+        CloseableHttpClient httpClient = HttpClients.custom()
+                .setDefaultRequestConfig(config)
+                .build();
+
+        HttpComponentsClientHttpRequestFactory f = new HttpComponentsClientHttpRequestFactory(httpClient);
         f.setConnectTimeout(connectTimeout);
-        f.setReadTimeout(readTimeout);
         f.setConnectionRequestTimeout(connectTimeout);
         RestTemplate restTemplate = new RestTemplate(f);
         return restTemplate;

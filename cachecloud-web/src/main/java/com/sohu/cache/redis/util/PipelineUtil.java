@@ -1,6 +1,5 @@
 package com.sohu.cache.redis.util;
 
-import redis.clients.jedis.DebugParams;
 import redis.clients.jedis.Pipeline;
 import redis.clients.jedis.Protocol;
 import redis.clients.jedis.Response;
@@ -23,13 +22,9 @@ public class PipelineUtil {
 
     public static Response<Object> clusterCountKeysInSlot(Pipeline pipeline, int slot){
         byte[][] args = new byte[2][];
-        args[0] = SafeEncoder.encode(Protocol.CLUSTER_COUNTKEYINSLOT);
+        args[0] = Protocol.ClusterKeyword.COUNTKEYSINSLOT.getRaw();
         args[1] = SafeEncoder.encode(String.valueOf(slot));
         return pipeline.sendCommand(Command.CLUSTER, args);
-    }
-
-    public static Response<Object> debug(Pipeline pipeline, DebugParams params){
-        return pipeline.sendCommand(Command.DEBUG, params.getCommand());
     }
 
     public static Response<Object> objectIdletime(Pipeline pipeline, String key) {

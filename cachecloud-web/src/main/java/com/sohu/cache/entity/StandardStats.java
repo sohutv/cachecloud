@@ -1,7 +1,7 @@
 package com.sohu.cache.entity;
 
+import com.alibaba.fastjson2.JSONObject;
 import lombok.Data;
-import net.sf.json.JSONObject;
 import org.apache.commons.lang.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -83,7 +83,7 @@ public class StandardStats {
             if (StringUtils.isNotBlank(infoJson)) {
                 JSONObject jsonObject;
                 try {
-                    jsonObject = JSONObject.fromObject(infoJson);
+                    jsonObject = JSONObject.parseObject(infoJson);
                     Map<String, Object> map = transferMapByJson(jsonObject);
                     infoMap = map;
                 } catch (Exception e) {
@@ -96,10 +96,8 @@ public class StandardStats {
 
     public void setInfoMap(Map<String, Object> infoMap) {
         if (infoJson == null) {
-            JSONObject jsonObject;
             try {
-                jsonObject = JSONObject.fromObject(infoMap);
-                infoJson = jsonObject.toString();
+                infoJson = JSONObject.toJSONString(infoMap);
             } catch (Exception e) {
                 logger.error(e.getMessage());
             }
@@ -114,7 +112,7 @@ public class StandardStats {
             if (StringUtils.isNotBlank(diffJson)) {
                 JSONObject jsonObject;
                 try {
-                    jsonObject = JSONObject.fromObject(diffJson);
+                    jsonObject = JSONObject.parseObject(diffJson);
                     Map<String, Object> map = transferMapByJson(jsonObject);
                     diffMap = map;
                 } catch (Exception e) {
@@ -133,7 +131,8 @@ public class StandardStats {
      */
     private Map<String, Object> transferMapByJson(JSONObject jsonObject) {
         Map<String, Object> map = new LinkedHashMap<String, Object>();
-        for (Iterator keys = jsonObject.keys(); keys.hasNext(); ) {
+
+        for (Iterator keys = jsonObject.keySet().iterator(); keys.hasNext(); ) {
             String key = String.valueOf(keys.next());
             Object value = jsonObject.get(key);
             if (value instanceof JSONObject) {
@@ -149,10 +148,8 @@ public class StandardStats {
 
     public void setDiffMap(Map<String, Object> diffMap) {
         if (diffJson == null) {
-            JSONObject jsonObject;
             try {
-                jsonObject = JSONObject.fromObject(diffMap);
-                diffJson = jsonObject.toString();
+                diffJson = JSONObject.toJSONString(diffMap);
             } catch (Exception e) {
                 logger.error(e.getMessage());
             }
@@ -167,7 +164,7 @@ public class StandardStats {
             if (StringUtils.isNotBlank(clusterInfoJson)) {
                 JSONObject jsonObject;
                 try {
-                    jsonObject = JSONObject.fromObject(clusterInfoJson);
+                    jsonObject = JSONObject.parseObject(clusterInfoJson);
                     Map<String, Object> map = transferMapByJson(jsonObject);
                     clusterInfoMap = map;
                 } catch (Exception e) {
@@ -180,10 +177,8 @@ public class StandardStats {
 
     public void setClusterInfoMap(Map<String, Object> clusterInfoMap) {
         if (clusterInfoJson == null) {
-            JSONObject jsonObject;
             try {
-                jsonObject = JSONObject.fromObject(clusterInfoMap);
-                clusterInfoJson = jsonObject.toString();
+                clusterInfoJson = JSONObject.toJSONString(clusterInfoMap);
             } catch (Exception e) {
                 logger.error(e.getMessage());
             }
