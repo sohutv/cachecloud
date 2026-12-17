@@ -67,14 +67,21 @@ public class AppAndInstanceAuthorityInterceptor extends HandlerInterceptorAdapte
         // 3. 应用id
         String appId = request.getParameter("appId");
         if (StringUtils.isNotBlank(appId)) {
-            checkUserAppPower(response, request.getSession(true), user, NumberUtils.toLong(appId));
+            if (!checkUserAppPower(response, request.getSession(true), user, NumberUtils.toLong(appId))) {
+                return false;
+            }
         }
 
         // 4. 实例权限检测(其实也是应用)
         String instanceId = request.getParameter("instanceId");
         if (StringUtils.isNotBlank(instanceId)) {
-            InstanceInfo instanceInfo = instanceStatsCenter.getInstanceInfo(Long.parseLong(instanceId));
-            checkUserAppPower(response, request.getSession(true), user, instanceInfo.getAppId());
+            InstanceInfo instanceInfo = instanceStatsCenter.getInstanceInfo(NumberUtils.toLong(instanceId, -1L));
+            if (instanceInfo == null) {
+                return false;
+            }
+            if (!checkUserAppPower(response, request.getSession(true), user, instanceInfo.getAppId())) {
+                return false;
+            }
         }
 
         return true;
@@ -87,25 +94,26 @@ public class AppAndInstanceAuthorityInterceptor extends HandlerInterceptorAdapte
      * @param session
      * @param user
      * @param appId
-     * @return
+     * @return 有权限返回true, 否则重定向到无权限页面并返回false
      */
-    private void checkUserAppPower(HttpServletResponse response, HttpSession session, AppUser user, Long appId) {
+    private boolean checkUserAppPower(HttpServletResponse response, HttpSession session, AppUser user, Long appId) {
         // 应用下的用户
         List<AppToUser> appToUsers = appService.getAppToUserList(appId);
         if (CollectionUtils.isNotEmpty(appToUsers)) {
             for (AppToUser tempAppToUser : appToUsers) {
-                if (user.getId().equals(tempAppToUser.getUserId())) {
-                    return;
+                if (user.getId() != null && user.getId().equals(tempAppToUser.getUserId())) {
+                    return true;
                 }
             }
-            // 没权限
-            String path = session.getServletContext().getContextPath();
-            try {
-                response.sendRedirect(path + "/web/resource/noPower?appId=" + appId);
-            } catch (IOException e) {
-                logger.error(e.getMessage(), e);
-            }
         }
+        // 没权限(应用没有成员时同样拒绝)
+        String path = session.getServletContext().getContextPath();
+        try {
+            response.sendRedirect(path + "/web/resource/noPower?appId=" + appId);
+        } catch (IOException e) {
+            logger.error(e.getMessage(), e);
+        }
+        return false;
     }
 
     @Override
