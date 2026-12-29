@@ -77,7 +77,8 @@
     <select id="getLatencyCommandsByNode" resultType="string">
         select latency_commands, count, cost
         from app_client_exception_minute_statistics
-        where client_ip=#{clientIp}
+        where app_id=#{appId}
+        and client_ip=#{clientIp}
         and type=1
         and node=#{node}
         and current_min between #{startTime} and #{endTime}
@@ -87,7 +88,8 @@
     <select id="getLatencyCommandsByNodeV2" resultType="string">
         select latency_commands
         from app_client_exception_minute_statistics
-        where current_min=#{searchTime}
+        where app_id=#{appId}
+        and current_min=#{searchTime}
         and node=#{node}
         and type=1
     </select>

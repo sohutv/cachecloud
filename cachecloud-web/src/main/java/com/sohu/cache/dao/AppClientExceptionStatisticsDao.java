@@ -59,9 +59,10 @@ public interface AppClientExceptionStatisticsDao {
      * @param node
      * @return
      */
-    List<String> getLatencyCommandsByNode(@Param("clientIp") String clientIp, @Param("startTime") long startTime, @Param("endTime") long endTime, @Param("node") String node);
+    List<String> getLatencyCommandsByNode(@Param("appId") long appId, @Param("clientIp") String clientIp,
+                                          @Param("startTime") long startTime, @Param("endTime") long endTime, @Param("node") String node);
 
-    List<String> getLatencyCommandsByNodeV2(@Param("node") String node, @Param("searchTime") long searchTime);
+    List<String> getLatencyCommandsByNodeV2(@Param("appId") long appId, @Param("node") String node, @Param("searchTime") long searchTime);
 
     /**
      * @param appId

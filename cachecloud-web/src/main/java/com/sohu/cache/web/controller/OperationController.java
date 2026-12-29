@@ -22,6 +22,7 @@ import io.swagger.annotations.ApiResponse;
 import io.swagger.annotations.ApiResponses;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -38,6 +39,7 @@ import java.util.regex.Pattern;
  */
 @RestController
 @RequestMapping("operation")
+@ConditionalOnProperty(name = "cachecloud.api.operation.enabled", havingValue = "true")
 public class OperationController extends BaseController {
     private final static String DOT = ".";
     private final static String IPREG = "([1-9]|[1-9]\\d|1\\d{2}|2[0-4]\\d|25[0-5])(\\.(\\d|[1-9]\\d|1\\d{2}|2[0-4]\\d|25[0-5])){3}";
@@ -333,6 +335,7 @@ public class OperationController extends BaseController {
         if (token.isEmpty() || !token.equals("offlinePod")) {
             status = HttpStatus.UNAUTHORIZED;
             message = "TOKEN 验证失败";
+            return ResponseEntity.status(status).body(message);
         }
         // 遍历变更下线的pod
         if (machineInfoList != null && machineInfoList.size() > 0) {
@@ -430,6 +433,7 @@ public class OperationController extends BaseController {
             }
 
             for (AppUser appUser : userList) {
+                escapeHtml(appUser);
                 String userName = appUser.getName();
                 if (StringUtils.isNotBlank(userName)) {
                     try {

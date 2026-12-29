@@ -422,17 +422,7 @@ public class AppController extends BaseController {
         // 业务组
         List<AppBiz> bizList = userService.getBizList();
         model.addAttribute("bizList", bizList);
-        Boolean hasAuth = false;
-        String officer = appDetail.getAppDesc().getOfficer();
-        List<String> officers = new ArrayList<String>();
-        if (!StringUtils.isEmpty(officer)) {
-            officers.addAll(Arrays.asList(officer.split(",")));
-        }
-        if (appUser != null &&
-                (appUser.getType() == AppUserTypeEnum.ADMIN_USER.value() || officers.contains(String.valueOf(appUser.getId())))) {
-            hasAuth = true;
-        }
-        model.addAttribute("hasAuth", hasAuth);
+        model.addAttribute("hasAuth", appDetail != null && canManageApp(appUser, appDetail.getAppDesc()));
 
         return new ModelAndView("app/appDetail");
     }
@@ -1474,11 +1464,17 @@ public class AppController extends BaseController {
     public ModelAndView doAppImportSubmit(HttpServletRequest request,
                                           HttpServletResponse response, Model model, AppDesc appDesc, String memSize) {
         AppUser appUser = getUserInfo(request);
+        if (appUser == null || AppUserTypeEnum.NO_USER.value().equals(appUser.getType())) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            return null;
+        }
 
         //创建appImport
         AppImport appImport = new AppImport();
         //appDesc入库
         if (appDesc != null) {
+            appDesc.setAppId(0);
+            appDesc.setUserId(appUser.getId());
             Timestamp now = new Timestamp(new Date().getTime());
             appDesc.setCreateTime(now);
             appDesc.setPassedTime(now);
@@ -1486,7 +1482,10 @@ public class AppController extends BaseController {
             appDesc.setStatus((short) AppStatusEnum.STATUS_INITIALIZE.getStatus());
             appDesc.setHitPrecentAlertValue(0);
             appDesc.setIsAccessMonitor(AppUserAlertEnum.NO.value());
-            appService.save(appDesc);
+            if (appService.save(appDesc) != 1 || appDesc.getAppId() <= 0) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                return null;
+            }
             // 保存应用和用户的关系
             String officers = appDesc.getOfficer();
             if (!StringUtils.isEmpty(officers)) {
@@ -1615,22 +1614,13 @@ public class AppController extends BaseController {
     @RequestMapping(value = "/deleteAppToUser")
     public ModelAndView doDeleteAppToUser(HttpServletRequest request,
                                           HttpServletResponse response, Model model, Long userId, Long appId) {
-        if (userId != null && appId != null) {
-            // 验证删除权限
-            AppUser currentUser = getUserInfo(request);
-            List<AppToUser> appToUsers = appService.getAppToUserList(appId);
-            if (CollectionUtils.isNotEmpty(appToUsers)) {
-                for (AppToUser appToUser : appToUsers) {
-                    if (appToUser.getUserId().equals(currentUser.getId())) {
-                        write(response, String.valueOf(SuccessEnum.FAIL.value()));
-                    }
-                }
-            }
-            appService.deleteAppToUser(appId, userId);
-            write(response, String.valueOf(SuccessEnum.SUCCESS.value()));
-        } else {
-            write(response, String.valueOf(SuccessEnum.FAIL.value()));
+        AppDesc app = appId != null && appId > 0 ? appService.getByAppId(appId) : null;
+        if (!canManageApp(getUserInfo(request), app)) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            return null;
         }
+        SuccessEnum result = userId != null && userId > 0 ? appService.deleteAppToUser(appId, userId) : SuccessEnum.FAIL;
+        write(response, String.valueOf(result.value()));
         return null;
     }
 
@@ -1651,6 +1641,11 @@ public class AppController extends BaseController {
                                   HttpServletResponse response, Model model, String name, String chName, String email, String mobile,
                                   String weChat,
                                   Integer type, Integer isAlert, Long userId, String company, String purpose, Long bizId) {
+        AppUser currentUser = getUserInfo(request);
+        if (currentUser == null || !AppUserTypeEnum.ADMIN_USER.value().equals(currentUser.getType())) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            return null;
+        }
         // 后台暂时不对参数进行验证
         AppUser appUser = AppUser.buildFrom(userId, name, chName, email, mobile, weChat, type, isAlert, company, purpose, bizId);
         try {
@@ -1767,15 +1762,16 @@ public class AppController extends BaseController {
     @RequestMapping(value = "/addAppToUser")
     public ModelAndView doAddAppToUser(HttpServletRequest request,
                                        HttpServletResponse response, Model model, Long appId, String users) {
-        if (StringUtils.isNotBlank(users)) {
-            List<String> userIdList = Arrays.asList(users.split(","));
-            for (String userIdStr : userIdList) {
-                if (!appService.saveAppToUser(appId, NumberUtils.toLong(userIdStr, -1l))) {
-                    write(response, String.valueOf(SuccessEnum.FAIL.value()));
-                }
-            }
-            write(response, String.valueOf(SuccessEnum.SUCCESS.value()));
+        AppDesc app = appId != null && appId > 0 ? appService.getByAppId(appId) : null;
+        if (!canManageApp(getUserInfo(request), app)) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            return null;
         }
+        List<Long> userIds = StringUtils.isBlank(users) ? Collections.emptyList() : Arrays.stream(users.split(","))
+                .map(id -> NumberUtils.toLong(id.trim(), -1)).collect(Collectors.toList());
+        boolean saved = !userIds.isEmpty() && userIds.stream().allMatch(id -> id > 0)
+                && userIds.stream().allMatch(id -> appService.saveAppToUser(appId, id));
+        write(response, String.valueOf((saved ? SuccessEnum.SUCCESS : SuccessEnum.FAIL).value()));
         return null;
     }
 
@@ -1806,6 +1802,11 @@ public class AppController extends BaseController {
                                           HttpServletResponse response, Model model) {
         long appId = NumberUtils.toLong(request.getParameter("appId"), 0);
         AppUser appUser = getUserInfo(request);
+        AppDesc appDesc = appId > 0 ? appService.getByAppId(appId) : null;
+        if (!canManageApp(appUser, appDesc)) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            return null;
+        }
         logger.warn("{} want to update appId={} info!", appUser.getName(), appId);
         String appDescName = request.getParameter("appDescName");
         String appDescIntro = request.getParameter("appDescIntro");
@@ -1816,7 +1817,6 @@ public class AppController extends BaseController {
             successEnum = SuccessEnum.FAIL;
         } else {
             try {
-                AppDesc appDesc = appService.getByAppId(appId);
                 appDesc.setName(appDescName);
                 appDesc.setIntro(appDescIntro);
                 appDesc.setOfficer(officer);
@@ -1828,6 +1828,18 @@ public class AppController extends BaseController {
         }
         write(response, String.valueOf(successEnum.value()));
         return null;
+    }
+
+    private boolean canManageApp(AppUser user, AppDesc app) {
+        if (user == null || app == null || AppUserTypeEnum.NO_USER.value().equals(user.getType())) {
+            return false;
+        }
+        if (AppUserTypeEnum.ADMIN_USER.value().equals(user.getType())) {
+            return true;
+        }
+        return user.getId() != null && StringUtils.isNotBlank(app.getOfficer())
+                && Arrays.stream(app.getOfficer().split(",")).map(String::trim)
+                .anyMatch(user.getId().toString()::equals);
     }
 
     /**

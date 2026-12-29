@@ -134,9 +134,9 @@ public class AppClientReportExceptionServiceImpl implements AppClientReportExcep
     }
 
     @Override
-    public List<Map<String, Object>> getLatencyCommandDetailByNode(String clientIp, String node, long startTime, long endTime) {
+    public List<Map<String, Object>> getLatencyCommandDetailByNode(long appId, String clientIp, String node, long startTime, long endTime) {
         try {
-            List<String> latencyCommandIdsList = appClientExceptionStatisticsDao.getLatencyCommandsByNode(clientIp, startTime, endTime, node);
+            List<String> latencyCommandIdsList = appClientExceptionStatisticsDao.getLatencyCommandsByNode(appId, clientIp, startTime, endTime, node);
             String latencyCommandIdsStr = StringUtils.join(latencyCommandIdsList, ",");
             List<Long> ids = Arrays.stream(latencyCommandIdsStr.split(",")).map(s -> Long.parseLong(s.trim())).collect(Collectors.toList());
             return appClientLatencyCommandDao.getLatencyCommandByIds(ids);
@@ -147,9 +147,9 @@ public class AppClientReportExceptionServiceImpl implements AppClientReportExcep
     }
 
     @Override
-    public List<Map<String, Object>> getLatencyCommandDetailByNodeV2(String node, long searchTime) {
+    public List<Map<String, Object>> getLatencyCommandDetailByNodeV2(long appId, String node, long searchTime) {
         try {
-            List<String> latencyCommandIdsList = appClientExceptionStatisticsDao.getLatencyCommandsByNodeV2(node, searchTime);
+            List<String> latencyCommandIdsList = appClientExceptionStatisticsDao.getLatencyCommandsByNodeV2(appId, node, searchTime);
             String latencyCommandIdsStr = StringUtils.join(latencyCommandIdsList, ",");
             List<Long> ids = Arrays.stream(latencyCommandIdsStr.split(",")).map(s -> Long.parseLong(s.trim())).collect(Collectors.toList());
             List<Map<String, Object>> latencyCommandList = appClientLatencyCommandDao.getLatencyCommandByIds(ids);
@@ -172,9 +172,9 @@ public class AppClientReportExceptionServiceImpl implements AppClientReportExcep
     }
 
     @Override
-    public Map<String, List<Map<String, Object>>> getLatencyCommandDetails(Set<String> nodeSet, long searchTime) {
+    public Map<String, List<Map<String, Object>>> getLatencyCommandDetails(long appId, Set<String> nodeSet, long searchTime) {
         try {
-            return nodeSet.stream().collect(Collectors.toMap(node -> node, node -> getLatencyCommandDetailByNodeV2(node, searchTime)));
+            return nodeSet.stream().collect(Collectors.toMap(node -> node, node -> getLatencyCommandDetailByNodeV2(appId, node, searchTime)));
         } catch (Exception e) {
             log.error(e.getMessage(), e);
         }

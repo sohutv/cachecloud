@@ -75,6 +75,8 @@ b.也可以clone源码，自行打包：
 	
 访问web：<http://localhost:8080/manage/login> 使用默认管理员账户登录：用户名 admin 密码 admin
 
+默认账号、密码和密钥都是公开的，部署到线上前请按项目中的 `docs/deployment-security.md` 逐项修改。默认的 `local` 环境不需要登录，禁止用于线上和公网环境。
+
 <img src="../../img/quickstart/login.png" width="50%"/>
 
 <a name="cc4"/>

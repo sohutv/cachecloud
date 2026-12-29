@@ -18,10 +18,10 @@
     <mvc:interceptors>
         <!-- 前台验证 -->
         <mvc:interceptor>
-            <mvc:mapping path="/admin/app/*"/>
-            <mvc:mapping path="/admin/instance/*"/>
+            <mvc:mapping path="/admin/app/**"/>
+            <mvc:mapping path="/admin/instance/**"/>
             <mvc:mapping path="/client/show/**"/>
-            <mvc:mapping path="/server/*"/>
+            <mvc:mapping path="/server/**"/>
             <bean class="com.sohu.cache.interceptor.FrontUserLoginInterceptor"/>
         </mvc:interceptor>
         <!-- 后台管理员验证 -->
@@ -30,25 +30,29 @@
             <mvc:mapping path="/manage/app/**"/>
             <mvc:mapping path="/manage/import/**"/>
             <mvc:mapping path="/manage/task/**"/>
-            <mvc:mapping path="/manage/instance/*"/>
-            <mvc:mapping path="/manage/user/*"/>
-            <mvc:mapping path="/manage/quartz/*"/>
-            <mvc:mapping path="/manage/total/*"/>
-            <mvc:mapping path="/manage/machine/*"/>
-            <mvc:mapping path="/manage/notice/*"/>
-            <mvc:mapping path="/import/app/*"/>
-            <mvc:mapping path="/manage/config/*"/>
+            <mvc:mapping path="/manage/instance/**"/>
+            <mvc:mapping path="/manage/user/**"/>
+            <mvc:mapping path="/manage/quartz/**"/>
+            <mvc:mapping path="/manage/total/**"/>
+            <mvc:mapping path="/manage/machine/**"/>
+            <mvc:mapping path="/manage/tool/**"/>
+            <mvc:mapping path="/manage/client/**"/>
+            <mvc:mapping path="/cache/triggers/**"/>
+            <mvc:mapping path="/manage/notice/**"/>
+            <mvc:mapping path="/import/app/**"/>
+            <mvc:mapping path="/manage/config/**"/>
             <mvc:mapping path="/data/migrate/**"/>
-            <mvc:mapping path="/manage/redisConfig/*"/>
-            <mvc:mapping path="/manage/instanceAlert/*"/>
-            <mvc:mapping path="/manage/redis/upgrade/*"/>
-            <mvc:mapping path="/manage/app/migrate/*"/>
+            <mvc:mapping path="/manage/redisConfig/**"/>
+            <mvc:mapping path="/manage/instanceAlert/**"/>
+            <mvc:mapping path="/manage/redis/upgrade/**"/>
+            <mvc:mapping path="/manage/app/migrate/**"/>
             <bean class="com.sohu.cache.interceptor.ManageUserLoginInterceptor"/>
         </mvc:interceptor>
         <!-- 应用和实例权限验证 -->
         <mvc:interceptor>
-            <mvc:mapping path="/admin/app/*"/>
-            <mvc:mapping path="/admin/instance/*"/>
+            <mvc:mapping path="/admin/app/**"/>
+            <mvc:mapping path="/admin/instance/**"/>
+            <mvc:mapping path="/client/show/**"/>
             <bean class="com.sohu.cache.interceptor.AppAndInstanceAuthorityInterceptor"/>
         </mvc:interceptor>
     </mvc:interceptors>

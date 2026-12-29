@@ -77,7 +77,7 @@ public class DefaultLoginComponent implements LoginComponent {
     @Override
     public String getRedirectUrl(HttpServletRequest request) {
         StringBuffer redirectUrl = new StringBuffer();
-        redirectUrl.append(request.getSession(true).getServletContext().getContextPath());
+        redirectUrl.append(request.getContextPath());
         redirectUrl.append("/manage/login?");
         // 跳转地址
         redirectUrl.append("redirectUrl");

@@ -85,7 +85,8 @@ public class LoginController extends BaseController {
             if (loginComponent != null && loginComponent.passportCheck(userName, password)) {
                 // 同时要验证是否有cachecloud权限
                 userModel = userService.getByName(userName);
-                if (userModel != null && userModel.getType() != AppUserTypeEnum.NO_USER.value()) {
+                if (userModel != null && userModel.getType() != AppUserTypeEnum.NO_USER.value()
+                        && !ConstUtils.SUPER_ADMIN_NAME.equalsIgnoreCase(userModel.getName())) {
                     if (isAdmin) {
                         if (AppUserTypeEnum.ADMIN_USER.value().equals(userModel.getType())) {
                             loginResult.setLoginEnum(LoginEnum.LOGIN_SUCCESS);

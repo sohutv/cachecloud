@@ -9,6 +9,7 @@ import com.sohu.cache.util.ConstUtils;
 import com.sohu.cache.util.StringUtil;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +22,7 @@ import java.util.*;
  */
 @RestController
 @RequestMapping("/api/automation")
+@ConditionalOnProperty(name = "cachecloud.api.automation.enabled", havingValue = "true")
 public class AppAutomationApiController extends BaseController {
 
     // httpcode:500异常信息
@@ -124,6 +126,12 @@ public class AppAutomationApiController extends BaseController {
         /**
          * 2.默认属性设置
          */
+        appInfoApi.setName(escapeHtml(appInfoApi.getName()));
+        appInfoApi.setDesc(escapeHtml(appInfoApi.getDesc()));
+        appInfoApi.setRoom(escapeHtml(appInfoApi.getRoom()));
+        if (appInfoApi.getUser() != null) {
+            escapeHtml(appInfoApi.getUser());
+        }
         setDefaultConfig(appInfoApi);
 
         /**
