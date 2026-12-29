@@ -58,9 +58,9 @@ public interface AppClientReportExceptionService {
      * @param endTime
      * @return
      */
-    List<Map<String, Object>> getLatencyCommandDetailByNode(String clientIp, String node, long startTime, long endTime);
+    List<Map<String, Object>> getLatencyCommandDetailByNode(long appId, String clientIp, String node, long startTime, long endTime);
 
-    List<Map<String, Object>> getLatencyCommandDetailByNodeV2(String node, long searchTime);
+    List<Map<String, Object>> getLatencyCommandDetailByNodeV2(long appId, String node, long searchTime);
 
 
     /**
@@ -75,5 +75,5 @@ public interface AppClientReportExceptionService {
      * @param searchTime
      * @return
      */
-    Map<String, List<Map<String, Object>>> getLatencyCommandDetails(Set<String> nodeSet, long searchTime);
+    Map<String, List<Map<String, Object>>> getLatencyCommandDetails(long appId, Set<String> nodeSet, long searchTime);
 }

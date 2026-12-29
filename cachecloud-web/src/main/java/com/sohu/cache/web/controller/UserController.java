@@ -11,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 import com.sohu.cache.constant.AppAuditType;
+import com.sohu.cache.constant.AppUserTypeEnum;
 import com.sohu.cache.entity.AppAudit;
 import com.sohu.cache.entity.AppUser;
 import com.sohu.cache.web.enums.SuccessEnum;
@@ -55,8 +56,11 @@ public class UserController extends BaseController{
         SuccessEnum success = SuccessEnum.SUCCESS;
         try {
             //保存用户(type=-1为无效用户,需要审批)
-            AppUser appUser = AppUser.buildFrom(userId, name, chName, email, mobile, weChat, type, isAlert, password, company, purpose, bizId);
-            userService.save(appUser);
+            AppUser appUser = AppUser.buildFrom(null, name, chName, email, mobile, weChat,
+                    AppUserTypeEnum.NO_USER.value(), isAlert, password, company, purpose, bizId);
+            if (userService.save(appUser) != SuccessEnum.SUCCESS) {
+                return new ModelAndView("redirect:/user/register?success=" + SuccessEnum.FAIL.value());
+            }
             //提交审批
             AppAudit appAudit = appService.saveRegisterUserApply(appUser,AppAuditType.REGISTER_USER_APPLY);
             appEmailUtil.noticeUserResult(appUser, appAudit);

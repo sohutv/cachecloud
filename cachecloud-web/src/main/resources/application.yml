@@ -40,6 +40,12 @@ spring:
       enabled: true
       force: true
 cachecloud:
+  # 对外运维接口,开启后才注册路由
+  api:
+    operation:
+      enabled: false
+    automation:
+      enabled: false
   primary:
     driverClassName: com.mysql.cj.jdbc.Driver
     validationQuery: select 1 from dual

@@ -59,53 +59,56 @@ public class AppAndInstanceAuthorityInterceptor implements HandlerInterceptor {
             return false;
         }
 
+        String[] appIds = request.getParameterValues("appId");
+        long appId = parseId(appIds);
+        Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        if (pattern instanceof String && ((String) pattern).startsWith("/client/show/") && appId <= 0) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return false;
+        }
+
         // 2. 管理员直接跳过
         if (AppUserTypeEnum.ADMIN_USER.value().equals(user.getType())) {
             return true;
         }
 
-        // 3. 应用id
-        String appId = request.getParameter("appId");
-        if (StringUtils.isNotBlank(appId)) {
-            checkUserAppPower(response, request.getSession(true), user, NumberUtils.toLong(appId));
+        String[] instanceIds = request.getParameterValues("instanceId");
+        long instanceId = parseId(instanceIds);
+        boolean hasInstanceId = hasRequestedId(instanceIds);
+        if ((hasRequestedId(appIds) && appId <= 0)
+                || (hasInstanceId && (instanceId <= 0 || instanceId > Integer.MAX_VALUE))) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return false;
         }
 
-        // 4. 实例权限检测(其实也是应用)
-        String instanceId = request.getParameter("instanceId");
-        if (StringUtils.isNotBlank(instanceId)) {
-            InstanceInfo instanceInfo = instanceStatsCenter.getInstanceInfo(Long.parseLong(instanceId));
-            checkUserAppPower(response, request.getSession(true), user, instanceInfo.getAppId());
+        if (hasInstanceId) {
+            InstanceInfo instance = instanceStatsCenter.getInstanceInfo(instanceId);
+            if (instance == null || instance.getAppId() <= 0 || (appId > 0 && instance.getAppId() != appId)) {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return false;
+            }
+            appId = instance.getAppId();
+        }
+        if (appId > 0 && !hasAppAccess(user, appId)) {
+            response.sendRedirect(request.getContextPath() + "/web/resource/noPower?appId=" + appId);
+            return false;
         }
 
         return true;
     }
 
-    /**
-     * 检查用户应用的权限
-     *
-     * @param response
-     * @param session
-     * @param user
-     * @param appId
-     * @return
-     */
-    private void checkUserAppPower(HttpServletResponse response, HttpSession session, AppUser user, Long appId) {
-        // 应用下的用户
+    private boolean hasAppAccess(AppUser user, long appId) {
         List<AppToUser> appToUsers = appService.getAppToUserList(appId);
-        if (CollectionUtils.isNotEmpty(appToUsers)) {
-            for (AppToUser tempAppToUser : appToUsers) {
-                if (user.getId().equals(tempAppToUser.getUserId())) {
-                    return;
-                }
-            }
-            // 没权限
-            String path = session.getServletContext().getContextPath();
-            try {
-                response.sendRedirect(path + "/web/resource/noPower?appId=" + appId);
-            } catch (IOException e) {
-                logger.error(e.getMessage(), e);
-            }
-        }
+        return CollectionUtils.isNotEmpty(appToUsers) && user.getId() != null
+                && appToUsers.stream().anyMatch(member -> user.getId().equals(member.getUserId()));
+    }
+
+    private long parseId(String[] values) {
+        return values != null && values.length == 1 ? NumberUtils.toLong(values[0], -1) : -1;
+    }
+
+    private boolean hasRequestedId(String[] values) {
+        return values != null && (values.length != 1 || StringUtils.isNotBlank(values[0]));
     }
 
     @Override

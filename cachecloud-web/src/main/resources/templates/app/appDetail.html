@@ -306,7 +306,9 @@
                 </td>
                 <#if hasAuth>
                   <td>
-                    <a href="javascript;" data-bs-target="#addUserModal${appDetailUser.id!}" data-bs-toggle="modal">[修改]</a>
+                    <#if userInfo.type == 0>
+                      <a href="javascript;" data-bs-target="#addUserModal${appDetailUser.id!}" data-bs-toggle="modal">[修改]</a>
+                    </#if>
                     <a href="javascript:void(0);"
                        onclick="deleteAppUser('${appDetailUser.id!}','${appDetail.appDesc.appId!}', '${request.contextPath}')">[删除]</a>
                   </td>

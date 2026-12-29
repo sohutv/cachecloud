@@ -376,7 +376,7 @@ public class AppClientDataShowController extends BaseController {
         model.addAttribute("sumCmdExpStatMap", sumCmdExpStatMap);
 
         Set<String> nodeSet = sumCmdExpStatMap.keySet();
-        Map<String, List<Map<String, Object>>> latencyCommandDetailMap = appClientReportExceptionService.getLatencyCommandDetails(nodeSet, searchTime);
+        Map<String, List<Map<String, Object>>> latencyCommandDetailMap = appClientReportExceptionService.getLatencyCommandDetails(appId, nodeSet, searchTime);
         model.addAttribute("latencyCommandDetailMap", latencyCommandDetailMap);
         return new ModelAndView("/client/cmdExceptionCommandDetail");
     }
@@ -384,6 +384,7 @@ public class AppClientDataShowController extends BaseController {
     @RequestMapping(value = "/latencyCommandDetail/node")
     public void getLatencyCommandDetailByNode(HttpServletRequest request, HttpServletResponse response) {
         JSONObject json = new JSONObject();
+        long appId = NumberUtils.toLong(request.getParameter("appId"));
         String result = "success";
         String client = request.getParameter("client");
         String node = request.getParameter("node");
@@ -396,7 +397,7 @@ public class AppClientDataShowController extends BaseController {
         }
         long startTime = timeBetween.getStartTime();
         long endTime = timeBetween.getEndTime();
-        List<Map<String, Object>> latencyCommandDetailList = appClientReportExceptionService.getLatencyCommandDetailByNode(client, node, startTime, endTime);
+        List<Map<String, Object>> latencyCommandDetailList = appClientReportExceptionService.getLatencyCommandDetailByNode(appId, client, node, startTime, endTime);
         if (CollectionUtils.isEmpty(latencyCommandDetailList)) {
             result = "latencyCommandDetailList is empty";
         }

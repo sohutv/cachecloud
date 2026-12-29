@@ -201,6 +201,7 @@
         $.post(
                 '${request.contextPath}/client/show/latencyCommandDetail/node',
                 {
+                  appId: '${appId?c}',
                   client: clientIp,
                   node: node,
                   searchDate: searchDate

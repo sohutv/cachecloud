@@ -38,6 +38,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.ui.Model;
+import org.springframework.web.util.HtmlUtils;
 
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
@@ -113,6 +114,19 @@ public class BaseController {
 
     @Resource
     protected ResourceService resourceService;
+
+    // XssFilter 不处理 JSON 请求体,这里按它的规则转义后再入库
+    protected static String escapeHtml(String value) {
+        return value == null ? null : HtmlUtils.htmlEscape(value);
+    }
+
+    protected static void escapeHtml(AppUser user) {
+        user.setName(escapeHtml(user.getName()));
+        user.setChName(escapeHtml(user.getChName()));
+        user.setEmail(escapeHtml(user.getEmail()));
+        user.setMobile(escapeHtml(user.getMobile()));
+        user.setWeChat(escapeHtml(user.getWeChat()));
+    }
 
     public Boolean saveTempResource(String resourceId, String content) {
         try {

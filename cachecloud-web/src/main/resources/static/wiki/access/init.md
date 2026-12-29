@@ -59,9 +59,11 @@
 
 ````
 (a).项目根目录下编译打包：mvn clean compile install -Ponline
-(b).上传war包(cachecloud-web/target/cachecloud-web-online.war)到服务器/opt/cachecloud-web目录下
-(c).启动资源包：java -jar cachecloud-web-online.war -Dspring.profiles.active=online
+(b).上传jar包(cachecloud-web/target/cachecloud-web.jar)到服务器/opt/cachecloud-web目录下
+(c).启动资源包：java -Dspring.profiles.active=online -jar cachecloud-web.jar
 ````
+
+上线前请按项目中的 `docs/deployment-security.md` 完成安全配置。默认的 `local` 环境不需要登录，禁止用于线上和公网环境。
 
 - 3.后台登录:
 
