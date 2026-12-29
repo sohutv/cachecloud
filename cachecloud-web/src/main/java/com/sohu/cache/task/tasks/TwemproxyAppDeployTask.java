@@ -1,6 +1,7 @@
 package com.sohu.cache.task.tasks;
 
-import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
 import com.sohu.cache.constant.AppCheckEnum;
 import com.sohu.cache.entity.AppDesc;
 import com.sohu.cache.entity.InstanceInfo;
@@ -181,7 +182,7 @@ public class TwemproxyAppDeployTask extends BaseTask {
 
         //redis server machine
         String redisServerMachineStr = MapUtils.getString(paramMap, TaskConstants.REDIS_SERVER_MACHINE_LIST_KEY);
-        redisServerMachineList = JSONArray.parseArray(redisServerMachineStr, String.class);
+        redisServerMachineList = JSON.parseArray(redisServerMachineStr, String.class);
         if (CollectionUtils.isEmpty(redisServerMachineList)) {
             logger.error(marker, "task {} redisServerMachineList is empty", taskId);
             return TaskFlowStatusEnum.ABORT;
@@ -190,7 +191,7 @@ public class TwemproxyAppDeployTask extends BaseTask {
         //redis server list
         String redisServerNodesStr = MapUtils.getString(paramMap, TaskConstants.REDIS_SERVER_NODES_KEY);
         if (StringUtils.isNotBlank(redisServerNodesStr)) {
-            redisServerNodes = JSONArray.parseArray(redisServerNodesStr, RedisServerNode.class);
+            redisServerNodes = JSON.parseArray(redisServerNodesStr, RedisServerNode.class);
             if (CollectionUtils.isEmpty(redisServerNodes)) {
                 logger.error(marker, "task {} redisServerNodes is empty", taskId);
                 return TaskFlowStatusEnum.ABORT;
@@ -199,7 +200,7 @@ public class TwemproxyAppDeployTask extends BaseTask {
 
         //redis sentinel machine
         String redisSentinelMachineStr = MapUtils.getString(paramMap, TaskConstants.REDIS_SENTINEL_MACHINE_LIST_KEY);
-        redisSentinelMachineList = JSONArray.parseArray(redisSentinelMachineStr, String.class);
+        redisSentinelMachineList = JSON.parseArray(redisSentinelMachineStr, String.class);
         if (CollectionUtils.isEmpty(redisSentinelMachineList)) {
             logger.error(marker, "task {} redisSentinelMachineList is empty", taskId);
             return TaskFlowStatusEnum.ABORT;
@@ -208,7 +209,7 @@ public class TwemproxyAppDeployTask extends BaseTask {
         //redis sentinel list
         String redisSentinelNodesStr = MapUtils.getString(paramMap, TaskConstants.REDIS_SENTINEL_NODES_KEY);
         if (StringUtils.isNotBlank(redisSentinelNodesStr)) {
-            redisSentinelNodes = JSONArray.parseArray(redisSentinelNodesStr, RedisSentinelNode.class);
+            redisSentinelNodes = JSON.parseArray(redisSentinelNodesStr, RedisSentinelNode.class);
             if (CollectionUtils.isEmpty(redisSentinelNodes)) {
                 logger.error(marker, "task {} redisSentinelNodes is empty", taskId);
                 return TaskFlowStatusEnum.ABORT;
@@ -217,7 +218,7 @@ public class TwemproxyAppDeployTask extends BaseTask {
 
         //nut cracker machine
         String nutCrackerMachineStr = MapUtils.getString(paramMap, TaskConstants.NUT_CRACKER_MACHINE_LIST_KEY);
-        nutCrackerMachineList = JSONArray.parseArray(nutCrackerMachineStr, String.class);
+        nutCrackerMachineList = JSON.parseArray(nutCrackerMachineStr, String.class);
         if (CollectionUtils.isEmpty(nutCrackerMachineList)) {
             logger.error(marker, "task {} nutCrackerMachineList is empty", taskId);
             return TaskFlowStatusEnum.ABORT;
@@ -226,7 +227,7 @@ public class TwemproxyAppDeployTask extends BaseTask {
         //nut cracker list
         String nutCrackerNodesStr = MapUtils.getString(paramMap, TaskConstants.NUT_CRACKER_NODES_KEY);
         if (StringUtils.isNotBlank(nutCrackerNodesStr)) {
-            nutCrackerNodes = JSONArray.parseArray(nutCrackerNodesStr, NutCrackerNode.class);
+            nutCrackerNodes = JSON.parseArray(nutCrackerNodesStr, NutCrackerNode.class);
             if (CollectionUtils.isEmpty(nutCrackerNodes)) {
                 logger.error(marker, "task {} nutCrackerNodes is empty", taskId);
                 return TaskFlowStatusEnum.ABORT;

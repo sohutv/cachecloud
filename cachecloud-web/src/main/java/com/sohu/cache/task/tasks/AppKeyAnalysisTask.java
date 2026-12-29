@@ -1,6 +1,7 @@
 package com.sohu.cache.task.tasks;
 
-import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
 import com.google.common.collect.Lists;
 import com.sohu.cache.constant.AppCheckEnum;
 import com.sohu.cache.entity.AppDesc;
@@ -15,7 +16,7 @@ import org.apache.commons.collections.MapUtils;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
-import redis.clients.jedis.Tuple;
+import redis.clients.jedis.resps.Tuple;
 
 import java.util.*;
 
@@ -100,7 +101,7 @@ public class AppKeyAnalysisTask extends BaseTask {
         //redis server list
         String redisServerNodesStr = MapUtils.getString(paramMap, TaskConstants.REDIS_SERVER_NODES_KEY);
         if (StringUtils.isNotBlank(redisServerNodesStr)) {
-            redisServerNodes = JSONArray.parseArray(redisServerNodesStr, RedisServerNode.class);
+            redisServerNodes = JSON.parseArray(redisServerNodesStr, RedisServerNode.class);
             if (CollectionUtils.isEmpty(redisServerNodes)) {
                 logger.error(marker, "task {} redisServerNodes is empty", taskId);
                 return TaskFlowStatusEnum.ABORT;
@@ -214,7 +215,7 @@ public class AppKeyAnalysisTask extends BaseTask {
      */
     public TaskFlowStatusEnum showIdleKeyResult() {
         String idleKeyResultKey = ConstUtils.getRedisServerIdleKey(appId, auditId);
-        Set<Tuple> tuples = assistRedisService.zrangeWithScores(idleKeyResultKey, 0, -1);
+        List<Tuple> tuples = assistRedisService.zrangeWithScores(idleKeyResultKey, 0, -1);
         for (Tuple tuple : tuples) {
             String member = tuple.getElement();
             double score = tuple.getScore();
@@ -304,7 +305,7 @@ public class AppKeyAnalysisTask extends BaseTask {
      */
     public TaskFlowStatusEnum showKeyTypeResult() {
         String keyTypeResultKey = ConstUtils.getRedisServerTypeKey(appId, auditId);
-        Set<Tuple> tuples = assistRedisService.zrangeWithScores(keyTypeResultKey, 0, -1);
+        List<Tuple> tuples = assistRedisService.zrangeWithScores(keyTypeResultKey, 0, -1);
         for (Tuple tuple : tuples) {
             String member = tuple.getElement();
             double score = tuple.getScore();
@@ -394,7 +395,7 @@ public class AppKeyAnalysisTask extends BaseTask {
      */
     public TaskFlowStatusEnum showKeyTtlResult() {
         String keyTtlResultKey = ConstUtils.getRedisServerTtlKey(appId, auditId);
-        Set<Tuple> tuples = assistRedisService.zrangeWithScores(keyTtlResultKey, 0, -1);
+        List<Tuple> tuples = assistRedisService.zrangeWithScores(keyTtlResultKey, 0, -1);
         for (Tuple tuple : tuples) {
             String member = tuple.getElement();
             double score = tuple.getScore();
@@ -562,7 +563,7 @@ public class AppKeyAnalysisTask extends BaseTask {
      */
     public TaskFlowStatusEnum showKeyValueSizeResult() {
         String keyValueSizeResultKey = ConstUtils.getRedisServerValueSizeKey(appId, auditId);
-        Set<Tuple> tuples = assistRedisService.zrangeWithScores(keyValueSizeResultKey, 0, -1);
+        List<Tuple> tuples = assistRedisService.zrangeWithScores(keyValueSizeResultKey, 0, -1);
         for (Tuple tuple : tuples) {
             String member = tuple.getElement();
             double score = tuple.getScore();

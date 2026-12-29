@@ -33,7 +33,7 @@ import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 import redis.clients.jedis.HostAndPort;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -547,7 +547,7 @@ public class AppServiceImpl implements AppService {
     @Override
     public List<MachineStats> getAppMachineDetail(Long appId) {
         //应用信息
-        Assert.isTrue(appId != null && appId > 0L);
+        Assert.isTrue(appId != null && appId > 0L, "invalid argument: appId != null && appId > 0L");
         AppDesc appDesc = appDao.getAppDescById(appId);
         if (appDesc == null) {
             logger.error("appDesc:id={} is not exist", appId);
@@ -597,7 +597,7 @@ public class AppServiceImpl implements AppService {
     @Override
     public List<MachineStats> getAppMachine(Long appId) {
         //应用信息
-        Assert.isTrue(appId != null && appId > 0L);
+        Assert.isTrue(appId != null && appId > 0L, "invalid argument: appId != null && appId > 0L");
         AppDesc appDesc = appDao.getAppDescById(appId);
         if (appDesc == null) {
             logger.error("appDesc:id={} is not exist", appId);
@@ -654,7 +654,7 @@ public class AppServiceImpl implements AppService {
 
     @Override
     public List<AppAudit> getAppAuditListByAppId(Long appId) {
-        Assert.isTrue(appId != null && appId > 0L);
+        Assert.isTrue(appId != null && appId > 0L, "invalid argument: appId != null && appId > 0L");
         List<AppAudit> appAudits = appAuditDao.getAppAuditByAppId(appId);
         if (CollectionUtils.isNotEmpty(appAudits)) {
             for (AppAudit appAudit : appAudits) {

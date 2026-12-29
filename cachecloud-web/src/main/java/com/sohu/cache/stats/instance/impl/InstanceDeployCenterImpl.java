@@ -99,9 +99,9 @@ public class InstanceDeployCenterImpl implements InstanceDeployCenter {
 
     @Override
     public boolean startExistInstance(long appId, int instanceId) {
-        Assert.isTrue(instanceId > 0L);
+        Assert.isTrue(instanceId > 0L, "invalid argument: instanceId > 0L");
         InstanceInfo instanceInfo = instanceDao.getInstanceInfoById(instanceId);
-        Assert.isTrue(instanceInfo != null);
+        Assert.isTrue(instanceInfo != null, "invalid argument: instanceInfo != null");
         int type = instanceInfo.getType();
         String host = instanceInfo.getIp();
         int port = instanceInfo.getPort();
@@ -167,9 +167,9 @@ public class InstanceDeployCenterImpl implements InstanceDeployCenter {
 
     @Override
     public boolean startExistInstanceWithoutResourceCheck(long appId, int instanceId) {
-        Assert.isTrue(instanceId > 0L);
+        Assert.isTrue(instanceId > 0L, "invalid argument: instanceId > 0L");
         InstanceInfo instanceInfo = instanceDao.getInstanceInfoById(instanceId);
-        Assert.isTrue(instanceInfo != null);
+        Assert.isTrue(instanceInfo != null, "invalid argument: instanceInfo != null");
         int type = instanceInfo.getType();
         String host = instanceInfo.getIp();
         int port = instanceInfo.getPort();
@@ -228,9 +228,9 @@ public class InstanceDeployCenterImpl implements InstanceDeployCenter {
 
     @Override
     public boolean shutdownExistInstance(long appId, int instanceId) {
-        Assert.isTrue(instanceId > 0L);
+        Assert.isTrue(instanceId > 0L, "invalid argument: instanceId > 0L");
         InstanceInfo instanceInfo = instanceDao.getInstanceInfoById(instanceId);
-        Assert.isTrue(instanceInfo != null);
+        Assert.isTrue(instanceInfo != null, "invalid argument: instanceInfo != null");
         int type = instanceInfo.getType();
         String host = instanceInfo.getIp();
         int port = instanceInfo.getPort();
@@ -271,9 +271,9 @@ public class InstanceDeployCenterImpl implements InstanceDeployCenter {
 
     @Override
     public boolean forgetInstance(long appId, int instanceId) {
-        Assert.isTrue(instanceId > 0L);
+        Assert.isTrue(instanceId > 0L, "invalid argument: instanceId > 0L");
         InstanceInfo instanceInfo = instanceDao.getInstanceInfoById(instanceId);
-        Assert.isTrue(instanceInfo != null);
+        Assert.isTrue(instanceInfo != null, "invalid argument: instanceInfo != null");
         String host = instanceInfo.getIp();
         int port = instanceInfo.getPort();
         String nodeId = null;
@@ -408,9 +408,9 @@ public class InstanceDeployCenterImpl implements InstanceDeployCenter {
 
     @Override
     public String showInstanceRecentLog(int instanceId, int maxLineNum) {
-        Assert.isTrue(instanceId > 0L);
+        Assert.isTrue(instanceId > 0L, "invalid argument: instanceId > 0L");
         InstanceInfo instanceInfo = instanceDao.getInstanceInfoById(instanceId);
-        Assert.isTrue(instanceInfo != null);
+        Assert.isTrue(instanceInfo != null, "invalid argument: instanceInfo != null");
         try {
             return machineCenter.showInstanceRecentLog(instanceInfo, maxLineNum);
         } catch (Exception e) {
@@ -423,9 +423,9 @@ public class InstanceDeployCenterImpl implements InstanceDeployCenter {
     public boolean modifyInstanceConfig(long appId, Long appAuditId, String host, int port, String instanceConfigKey,
                                         String instanceConfigValue) {
 //        Assert.isTrue(appAuditId != null && appAuditId > 0L);
-        Assert.isTrue(StringUtils.isNotBlank(host));
-        Assert.isTrue(port > 0);
-        Assert.isTrue(StringUtils.isNotBlank(instanceConfigKey));
+        Assert.isTrue(StringUtils.isNotBlank(host), "invalid argument: StringUtils.isNotBlank(host)");
+        Assert.isTrue(port > 0, "invalid argument: port > 0");
+        Assert.isTrue(StringUtils.isNotBlank(instanceConfigKey), "invalid argument: StringUtils.isNotBlank(instanceConfigKey)");
 //        Assert.isTrue(StringUtils.isNotBlank(instanceConfigValue));
         boolean isModify = redisDeployCenter.modifyInstanceConfig(appId, host, port, instanceConfigKey, instanceConfigValue);
         if (isModify && appAuditId != null) {

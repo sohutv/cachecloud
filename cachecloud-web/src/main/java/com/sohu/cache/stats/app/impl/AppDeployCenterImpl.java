@@ -328,16 +328,16 @@ public class AppDeployCenterImpl implements AppDeployCenter {
 
     @Override
     public long offLineApp(Long appId, AppUser userInfo, Long auditId) {
-        Assert.isTrue(appId != null && appId > 0L);
+        Assert.isTrue(appId != null && appId > 0L, "invalid argument: appId != null && appId > 0L");
         return taskService.addOffLineAppTask(appId, auditId, 0, userInfo);
     }
 
     @Override
     public boolean modifyAppConfig(Long appId, Long appAuditId, String key, String value) {
-        Assert.isTrue(appId != null && appId > 0L);
-        Assert.isTrue(appAuditId != null && appAuditId > 0L);
-        Assert.isTrue(StringUtils.isNotBlank(key));
-        Assert.isTrue(StringUtils.isNotBlank(value));
+        Assert.isTrue(appId != null && appId > 0L, "invalid argument: appId != null && appId > 0L");
+        Assert.isTrue(appAuditId != null && appAuditId > 0L, "invalid argument: appAuditId != null && appAuditId > 0L");
+        Assert.isTrue(StringUtils.isNotBlank(key), "invalid argument: StringUtils.isNotBlank(key)");
+        Assert.isTrue(StringUtils.isNotBlank(value), "invalid argument: StringUtils.isNotBlank(value)");
         boolean isModify = redisDeployCenter.modifyAppConfig(appId, key, value);
         if (isModify) {
             // 改变审核状态
@@ -397,11 +397,11 @@ public class AppDeployCenterImpl implements AppDeployCenter {
 
     @Override
     public boolean verticalExpansion(Long appId, Long appAuditId, long operateId, final int memory) {
-        Assert.isTrue(appId != null && appId > 0L);
-        Assert.isTrue(appAuditId != null && appAuditId > 0L);
-        Assert.isTrue(memory > 0);
+        Assert.isTrue(appId != null && appId > 0L, "invalid argument: appId != null && appId > 0L");
+        Assert.isTrue(appAuditId != null && appAuditId > 0L, "invalid argument: appAuditId != null && appAuditId > 0L");
+        Assert.isTrue(memory > 0, "invalid argument: memory > 0");
         AppDesc appDesc = appService.getByAppId(appId);
-        Assert.isTrue(appDesc != null);
+        Assert.isTrue(appDesc != null, "invalid argument: appDesc != null");
         int type = appDesc.getType();
         if (!TypeUtil.isRedisType(type)) {
             logger.error("appId={};type={} is not redis!", appDesc, type);

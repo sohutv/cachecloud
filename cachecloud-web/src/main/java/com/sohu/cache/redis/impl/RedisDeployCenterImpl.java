@@ -47,10 +47,10 @@ import org.springframework.util.Assert;
 import redis.clients.jedis.*;
 import redis.clients.jedis.args.ClusterFailoverOption;
 import redis.clients.jedis.exceptions.JedisDataException;
-import redis.clients.jedis.util.SafeEncoder;
+import redis.clients.jedis.resps.AccessControlUser;
 
 import javax.annotation.Nullable;
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -140,10 +140,10 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
                 Jedis master = entry.getKey();
                 Jedis slave = entry.getValue();
                 //保存实例信息 & 触发收集
-                saveInstance(appId, master.getClient().getHost(),
-                        master.getClient().getPort(), maxMemory, ConstUtils.CACHE_TYPE_REDIS_CLUSTER, "");
+                saveInstance(appId, JedisUtil.getHost(master),
+                        JedisUtil.getPort(master), maxMemory, ConstUtils.CACHE_TYPE_REDIS_CLUSTER, "");
                 if (slave != null) {
-                    saveInstance(appId, slave.getClient().getHost(), slave.getClient().getPort(),
+                    saveInstance(appId, JedisUtil.getHost(slave), JedisUtil.getPort(slave),
                             maxMemory, ConstUtils.CACHE_TYPE_REDIS_CLUSTER, "");
                 }
             }
@@ -187,8 +187,8 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
 
                 @Override
                 public boolean execute() {
-                    boolean isMeet = clusterMeet(jedis, appId, master.getClient().getHost(),
-                            master.getClient().getPort());
+                    boolean isMeet = clusterMeet(jedis, appId, JedisUtil.getHost(master),
+                            JedisUtil.getPort(master));
                     if (!isMeet) {
                         return false;
                     }
@@ -203,8 +203,8 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
                 isMeet = new IdempotentConfirmer() {
                     @Override
                     public boolean execute() {
-                        boolean isMeet = clusterMeet(jedis, appId, slave.getClient().getHost(),
-                                slave.getClient().getPort());
+                        boolean isMeet = clusterMeet(jedis, appId, JedisUtil.getHost(slave),
+                                JedisUtil.getPort(slave));
                         if (!isMeet) {
                             return false;
                         }
@@ -243,8 +243,8 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
                     }
                 }.run();
                 if (!isSlot) {
-                    logger.error("{}:{} set slots:{}", masterJedis.getClient().getHost(),
-                            masterJedis.getClient().getPort(), slots);
+                    logger.error("{}:{} set slots:{}", JedisUtil.getHost(masterJedis),
+                            JedisUtil.getPort(masterJedis), slots);
                     return false;
                 }
                 slots.clear();
@@ -289,8 +289,8 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
             }.run();
 
             if (!isReplicate) {
-                logger.error("{}:{} set replicate:{}", slaveJedis.getClient().getHost(),
-                        slaveJedis.getClient().getPort(), isReplicate);
+                logger.error("{}:{} set replicate:{}", JedisUtil.getHost(slaveJedis),
+                        JedisUtil.getPort(slaveJedis), isReplicate);
                 return false;
             }
         }
@@ -307,8 +307,8 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
 
                 @Override
                 public boolean execute() {
-                    boolean isMeet = clusterMeet(jedis, appId, master.getClient().getHost(),
-                            master.getClient().getPort());
+                    boolean isMeet = clusterMeet(jedis, appId, JedisUtil.getHost(master),
+                            JedisUtil.getPort(master));
                     if (!isMeet) {
                         return false;
                     }
@@ -346,8 +346,8 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
                     }
                 }.run();
                 if (!isSlot) {
-                    logger.error("{}:{} set slots:{}", masterJedis.getClient().getHost(),
-                            masterJedis.getClient().getPort(), slots);
+                    logger.error("{}:{} set slots:{}", JedisUtil.getHost(masterJedis),
+                            JedisUtil.getPort(masterJedis), slots);
                     return false;
                 }
                 slots.clear();
@@ -366,8 +366,8 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
                 boolean isMeet = new IdempotentConfirmer() {
                     @Override
                     public boolean execute() {
-                        boolean isMeet = clusterMeet(jedis, appId, slave.getClient().getHost(),
-                                slave.getClient().getPort());
+                        boolean isMeet = clusterMeet(jedis, appId, JedisUtil.getHost(slave),
+                                JedisUtil.getPort(slave));
                         if (!isMeet) {
                             return false;
                         }
@@ -417,8 +417,8 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
             }.run();
 
             if (!isReplicate) {
-                logger.error("{}:{} set replicate:{}", slaveJedis.getClient().getHost(),
-                        slaveJedis.getClient().getPort(), isReplicate);
+                logger.error("{}:{} set replicate:{}", JedisUtil.getHost(slaveJedis),
+                        JedisUtil.getPort(slaveJedis), isReplicate);
                 return false;
             }
         }
@@ -865,13 +865,11 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
         Jedis jedis = redisCenter
                 .getAdminJedis(appId, host, port, Protocol.DEFAULT_TIMEOUT * 3, Protocol.DEFAULT_TIMEOUT * 3);
         try {
-            List<String> values = jedis.configGet("*");
+            Map<String, String> values = jedis.configGet("*");
             if (values == null || values.size() < 1) {
                 return configInfo;
             }
-            for (int i = 0; i < values.size(); i += 2) {
-                configInfo.put(values.get(i), values.get(i + 1));
-            }
+            configInfo.putAll(values);
             return configInfo;
         } catch (Exception e) {
             throw new RuntimeException(e.getMessage(), e);
@@ -970,11 +968,11 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
     @Override
     public String getInstanceConfig(final long appId, final String host, final int port, final String parameter) {
         try (Jedis jedis = redisCenter.getAdminJedis(appId, host, port, 5000, 5000);){
-            List<String> values = jedis.configGet(parameter);
+            Map<String, String> values = jedis.configGet(parameter);
             if (values == null || values.size() < 1) {
                 return null;
             }
-            return values.get(1);
+            return values.get(parameter);
         } catch (Exception e) {
             logger.error(e.getMessage(), e);
             return null;
@@ -1005,8 +1003,8 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
         Integer masterPort = null;
         try {
             jedis = jedisSentinelPool.getResource();
-            masterHost = jedis.getClient().getHost();
-            masterPort = jedis.getClient().getPort();
+            masterHost = JedisUtil.getHost(jedis);
+            masterPort = JedisUtil.getPort(jedis);
         } catch (Exception e) {
             logger.error(e.getMessage(), e);
         } finally {
@@ -1026,11 +1024,11 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
     public RedisOperateEnum addSlotsFailMaster(final long appId, int lossSlotsInstanceId, final String newMasterHost)
             throws Exception {
         // 1.参数、应用、实例信息确认
-        Assert.isTrue(appId > 0);
-        Assert.isTrue(lossSlotsInstanceId > 0);
-        Assert.isTrue(StringUtils.isNotBlank(newMasterHost));
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.isTrue(lossSlotsInstanceId > 0, "invalid argument: lossSlotsInstanceId > 0");
+        Assert.isTrue(StringUtils.isNotBlank(newMasterHost), "invalid argument: StringUtils.isNotBlank(newMasterHost)");
         AppDesc appDesc = appDao.getAppDescById(appId);
-        Assert.isTrue(appDesc != null);
+        Assert.isTrue(appDesc != null, "invalid argument: appDesc != null");
         int type = appDesc.getType();
         if (!TypeUtil.isRedisCluster(type)) {
             logger.error("{} is not redis cluster type", appDesc);
@@ -1038,7 +1036,7 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
         }
         //获取失联slots的实例信息
         InstanceInfo lossSlotsInstanceInfo = instanceDao.getInstanceInfoById(lossSlotsInstanceId);
-        Assert.isTrue(lossSlotsInstanceInfo != null);
+        Assert.isTrue(lossSlotsInstanceInfo != null, "invalid argument: lossSlotsInstanceInfo != null");
 
         // 2.获取集群中一个健康的master作为clusterInfo Nodes的数据源
         List<InstanceInfo> allInstanceInfo = redisCenter.getAllHealthyInstanceInfo(appId);
@@ -1193,18 +1191,18 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
 
     @Override
     public boolean addSlave(long appId, int instanceId, final String slaveHost) {
-        Assert.isTrue(appId > 0);
-        Assert.isTrue(instanceId > 0);
-        Assert.isTrue(StringUtils.isNotBlank(slaveHost));
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.isTrue(instanceId > 0, "invalid argument: instanceId > 0");
+        Assert.isTrue(StringUtils.isNotBlank(slaveHost), "invalid argument: StringUtils.isNotBlank(slaveHost)");
         AppDesc appDesc = appDao.getAppDescById(appId);
-        Assert.isTrue(appDesc != null);
+        Assert.isTrue(appDesc != null, "invalid argument: appDesc != null");
         int type = appDesc.getType();
         if (!TypeUtil.isRedisType(type)) {
             logger.error("{} is not redis type", appDesc);
             return false;
         }
         InstanceInfo instanceInfo = instanceDao.getInstanceInfoById(instanceId);
-        Assert.isTrue(instanceInfo != null);
+        Assert.isTrue(instanceInfo != null, "invalid argument: instanceInfo != null");
         String masterHost = instanceInfo.getIp();
         int masterPort = instanceInfo.getPort();
         final Integer slavePort = machineCenter.getAvailablePort(slaveHost, ConstUtils.CACHE_REDIS_STANDALONE);
@@ -1325,11 +1323,11 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
      * @return
      */
     public boolean addSlave(AppDesc appDesc, String masterHost, int masterPort, int mem, InstanceInfo slaveInstance) throws Exception{
-        Assert.isTrue(appDesc != null);
-        Assert.isTrue(StringUtils.isNotBlank(masterHost));
-        Assert.isTrue(masterPort > 0);
-        Assert.isTrue(mem > 0);
-        Assert.isTrue(StringUtils.isNotBlank(slaveInstance.getIp()));
+        Assert.isTrue(appDesc != null, "invalid argument: appDesc != null");
+        Assert.isTrue(StringUtils.isNotBlank(masterHost), "invalid argument: StringUtils.isNotBlank(masterHost)");
+        Assert.isTrue(masterPort > 0, "invalid argument: masterPort > 0");
+        Assert.isTrue(mem > 0, "invalid argument: mem > 0");
+        Assert.isTrue(StringUtils.isNotBlank(slaveInstance.getIp()), "invalid argument: StringUtils.isNotBlank(slaveInstance.getIp())");
         int type = appDesc.getType();
         if (!TypeUtil.isRedisType(type)) {
             logger.error("{} is not redis type", appDesc);
@@ -1496,9 +1494,9 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
 
     @Override
     public boolean sentinelFailover(final long appId) throws Exception {
-        Assert.isTrue(appId > 0);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
         AppDesc appDesc = appDao.getAppDescById(appId);
-        Assert.isTrue(appDesc != null);
+        Assert.isTrue(appDesc != null, "invalid argument: appDesc != null");
         int type = appDesc.getType();
         if (!TypeUtil.isRedisSentinel(type)) {
             logger.warn("app={} is not sentinel", appDesc);
@@ -1615,17 +1613,17 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
 
     @Override
     public boolean clusterFailover(final long appId, int slaveInstanceId, final String failoverParam) throws Exception {
-        Assert.isTrue(appId > 0);
-        Assert.isTrue(slaveInstanceId > 0);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.isTrue(slaveInstanceId > 0, "invalid argument: slaveInstanceId > 0");
         AppDesc appDesc = appDao.getAppDescById(appId);
-        Assert.isTrue(appDesc != null);
+        Assert.isTrue(appDesc != null, "invalid argument: appDesc != null");
         int type = appDesc.getType();
         if (!TypeUtil.isRedisCluster(type)) {
             logger.error("{} is not redis cluster type", appDesc);
             return false;
         }
         InstanceInfo instanceInfo = instanceDao.getInstanceInfoById(slaveInstanceId);
-        Assert.isTrue(instanceInfo != null);
+        Assert.isTrue(instanceInfo != null, "invalid argument: instanceInfo != null");
         String slaveHost = instanceInfo.getIp();
         int slavePort = instanceInfo.getPort();
         final Jedis slaveJedis = redisCenter.getJedis(appId, slaveHost, slavePort);
@@ -1725,17 +1723,17 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
     @Override
     public ClusterOperateResult checkClusterForget(Long appId, int forgetInstanceId) {
         // 0.各种验证
-        Assert.isTrue(appId > 0);
-        Assert.isTrue(forgetInstanceId > 0);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.isTrue(forgetInstanceId > 0, "invalid argument: forgetInstanceId > 0");
         AppDesc appDesc = appDao.getAppDescById(appId);
-        Assert.isTrue(appDesc != null);
+        Assert.isTrue(appDesc != null, "invalid argument: appDesc != null");
         int type = appDesc.getType();
         if (!TypeUtil.isRedisCluster(type)) {
             logger.error("{} is not redis cluster type", appDesc);
             return ClusterOperateResult.fail(String.format("instanceId: %s must be cluster type", forgetInstanceId));
         }
         InstanceInfo instanceInfo = instanceDao.getInstanceInfoById(forgetInstanceId);
-        Assert.isTrue(instanceInfo != null);
+        Assert.isTrue(instanceInfo != null, "invalid argument: instanceInfo != null");
         String forgetHost = instanceInfo.getIp();
         int forgetPort = instanceInfo.getPort();
         // 1.是否在线
@@ -1812,11 +1810,11 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
         Jedis jedis = redisCenter
                 .getAdminJedis(appId, host, port, Protocol.DEFAULT_TIMEOUT * 3, Protocol.DEFAULT_TIMEOUT * 3);
         try {
-            List<String> values = jedis.configGet(key);
+            Map<String, String> values = jedis.configGet(key);
             if (values == null || values.size() < 1) {
                 return null;
             }
-            return values.get(1);
+            return values.get(key);
         } catch (Exception e) {
             throw new RuntimeException(e.getMessage(), e);
         } finally {
@@ -2073,10 +2071,10 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
 
         //打印需要配置密码的节点信息
         for (Jedis jedis : nodeList) {
-            logger.warn("fix-password-node:" + JedisUtil.getHostPort(jedis) + " isRun:" + redisCenter.isRun(jedis.getClient().getHost(), jedis.getClient().getPort()));
+            logger.warn("fix-password-node:" + JedisUtil.getHostPort(jedis) + " isRun:" + redisCenter.isRun(JedisUtil.getHost(jedis), JedisUtil.getPort(jedis)));
         }
         for (Jedis jedis : sentinelList) {
-            logger.warn("fix-sentinel-password-node:" + JedisUtil.getHostPort(jedis) + " isRun:" + redisCenter.isRun(jedis.getClient().getHost(), jedis.getClient().getPort()));
+            logger.warn("fix-sentinel-password-node:" + JedisUtil.getHostPort(jedis) + " isRun:" + redisCenter.isRun(JedisUtil.getHost(jedis), JedisUtil.getPort(jedis)));
         }
         for (Jedis jedis : nodeList) {
             boolean isFix = false;
@@ -2414,7 +2412,7 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
         //打印需要配置acl的节点信息
         logger.warn("collect nodes done,list:{}", nodeList);
         for (Jedis jedis : nodeList) {
-            logger.warn("set-acl-node:" + JedisUtil.getHostPort(jedis) + " isRun:" + redisCenter.isRun(jedis.getClient().getHost(), jedis.getClient().getPort(), appDesc.getAppPassword()));
+            logger.warn("set-acl-node:" + JedisUtil.getHostPort(jedis) + " isRun:" + redisCenter.isRun(JedisUtil.getHost(jedis), JedisUtil.getPort(jedis), appDesc.getAppPassword()));
         }
         try {
             for (Jedis jedis : nodeList) {
@@ -2602,13 +2600,16 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
         int retryTimes = 0;
         while(retryTimes++ < 3){
             try{
-                List<String> defaultRule = getAclUserRule(masterAdminJedis, AclUserEnum.DEFAULT.getUsername());
-                List<String> adminRule = getAclUserRule(masterAdminJedis, AclUserEnum.ADMIN.getUsername());
-                List<String> readonlyRule = getAclUserRule(masterAdminJedis, AclUserEnum.READONLY.getUsername());
-                if (defaultRule == null || adminRule == null || readonlyRule == null){
+                AccessControlUser defaultUser = masterAdminJedis.aclGetUser(AclUserEnum.DEFAULT.getUsername());
+                AccessControlUser adminUser = masterAdminJedis.aclGetUser(AclUserEnum.ADMIN.getUsername());
+                AccessControlUser readonlyUser = masterAdminJedis.aclGetUser(AclUserEnum.READONLY.getUsername());
+                if (defaultUser == null || adminUser == null || readonlyUser == null){
                     logger.error("source ACL user is missing; refusing to report a successful copy");
                     return false;
                 }
+                List<String> defaultRule = toAclRule(defaultUser);
+                List<String> adminRule = toAclRule(adminUser);
+                List<String> readonlyRule = toAclRule(readonlyUser);
                 jedis.aclSetUser(AclUserEnum.ADMIN.getUsername(), adminRule.toArray(new String[adminRule.size()]));
                 jedis.auth(AclUserEnum.ADMIN.getUsername(), adminPwd);
                 jedis.aclSetUser(AclUserEnum.DEFAULT.getUsername(), defaultRule.toArray(new String[defaultRule.size()]));
@@ -2633,60 +2634,42 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
     }
 
     /**
-     * 读取用户 ACL 并还原为 ACL SETUSER 可用的规则(flags, #密码hash, keys, commands, channels)。
-     * jedis 3.7 的 AccessControlUser 不解析 channels, 且 redis 6.x 返回数组、7.x 返回字符串,
-     * 所以这里直接解析 ACL GETUSER 的原始应答。
-     * @return 用户不存在时返回 null
+     * 把 ACL GETUSER 的结果还原为 ACL SETUSER 可用的规则(flags, #密码hash, keys, commands, channels)
      */
-    private List<String> getAclUserRule(Jedis adminJedis, String username) {
-        Object reply = adminJedis.sendCommand(Protocol.Command.ACL, "GETUSER", username);
-        if (!(reply instanceof List)) {
-            return null;
+    private List<String> toAclRule(AccessControlUser user) {
+        List<String> rule = new ArrayList<>();
+        if (CollectionUtils.isNotEmpty(user.getFlags())) {
+            rule.addAll(user.getFlags());
         }
-        List<?> fields = (List<?>) reply;
-        Map<String, Object> user = new HashMap<>();
-        for (int i = 0; i + 1 < fields.size(); i += 2) {
-            user.put(aclText(fields.get(i)), fields.get(i + 1));
+        if (CollectionUtils.isNotEmpty(user.getPasswords())) {
+            for (String hash : user.getPasswords()) {
+                if (StringUtils.isNotBlank(hash)) {
+                    rule.add(ConstUtils.POUND + hash);
+                }
+            }
         }
-        if (user.isEmpty()) {
-            return null;
+        if (CollectionUtils.isNotEmpty(user.getKeysList())) {
+            for (String key : user.getKeysList()) {
+                if (StringUtils.isNotBlank(key)) {
+                    rule.add(handleAclKeyPattern(key));
+                }
+            }
         }
-        List<String> rule = new ArrayList<>(aclTokens(user.get("flags")));
-        for (String hash : aclTokens(user.get("passwords"))) {
-            rule.add(ConstUtils.POUND + hash);
+        if (StringUtils.isNotBlank(user.getCommands())) {
+            for (String command : user.getCommands().split(" ")) {
+                if (StringUtils.isNotBlank(command)) {
+                    rule.add(command);
+                }
+            }
         }
-        for (String key : aclTokens(user.get("keys"))) {
-            rule.add(handleAclKeyPattern(key));
-        }
-        rule.addAll(aclTokens(user.get("commands")));
-        for (String channel : aclTokens(user.get("channels"))) {
-            rule.add(handleAclChannelPattern(channel));
+        if (CollectionUtils.isNotEmpty(user.getChannelsList())) {
+            for (String channel : user.getChannelsList()) {
+                if (StringUtils.isNotBlank(channel)) {
+                    rule.add(handleAclChannelPattern(channel));
+                }
+            }
         }
         return rule;
-    }
-
-    private String aclText(Object value) {
-        return value instanceof byte[] ? SafeEncoder.encode((byte[]) value) : String.valueOf(value);
-    }
-
-    /** 数组按元素返回, 字符串(redis 7)按空格拆分 */
-    private List<String> aclTokens(Object value) {
-        List<String> tokens = new ArrayList<>();
-        if (value == null) {
-            return tokens;
-        }
-        if (value instanceof List) {
-            for (Object item : (List<?>) value) {
-                tokens.addAll(aclTokens(item));
-            }
-            return tokens;
-        }
-        for (String token : aclText(value).split(" ")) {
-            if (StringUtils.isNotBlank(token)) {
-                tokens.add(token);
-            }
-        }
-        return tokens;
     }
 
     private String handleAclChannelPattern(String channel){
@@ -2719,9 +2702,9 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
     public boolean addInstanceToUnhealthyApp(long appId, final String newInstHost, final Integer newInstPort,
                                              final boolean pointedRdb, Integer mem, int[] slots, Integer runInstId) {
         Assert.isTrue(appId > 0 && StringUtils.isNotBlank(newInstHost)
-                && newInstPort != null);
+                && newInstPort != null, "invalid argument: appId, newInstHost or newInstPort");
         AppDesc appDesc = appDao.getAppDescById(appId);
-        Assert.isTrue(appDesc != null);
+        Assert.isTrue(appDesc != null, "invalid argument: appDesc != null");
         int type = appDesc.getType();
         if (!TypeUtil.isRedisType(type)) {
             logger.error("{} is not redis type", appDesc);
@@ -2736,7 +2719,7 @@ public class RedisDeployCenterImpl implements RedisDeployCenter {
         Integer existInstancePort = null;
         if(runInstId != null){
             existInstanceInfo = instanceDao.getInstanceInfoById(runInstId);
-            Assert.isTrue(existInstanceInfo != null);
+            Assert.isTrue(existInstanceInfo != null, "invalid argument: existInstanceInfo != null");
             existInstanceHost = existInstanceInfo.getIp();
             existInstancePort = existInstanceInfo.getPort();
             // 注意redis高低版本复制config的问题

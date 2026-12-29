@@ -8,17 +8,17 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * 管理端登录验证
  * @author leifu
  */
-public class ManageUserLoginInterceptor extends HandlerInterceptorAdapter {
+public class ManageUserLoginInterceptor implements HandlerInterceptor {
     private Logger logger = LoggerFactory.getLogger(ManageUserLoginInterceptor.class);
     @Autowired
     private UserService userService;

@@ -1,6 +1,6 @@
 package com.sohu.cache.web.controller;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import com.sohu.cache.entity.AppDesc;
 import com.sohu.cache.entity.SystemResource;
 import com.sohu.cache.redis.RedisCenter;
@@ -9,15 +9,15 @@ import com.sohu.cache.util.ConstUtils;
 import com.sohu.cache.web.enums.SuccessEnum;
 import com.sohu.cache.web.service.AppService;
 import com.sohu.cache.web.service.ResourceService;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.HashMap;
 import java.util.Map;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 public class RedisVersionUpgradeControllerAclTest {
@@ -28,7 +28,7 @@ public class RedisVersionUpgradeControllerAclTest {
     private final ResourceService resources = mock(ResourceService.class);
     private AppDesc app;
 
-    @Before
+    @BeforeEach
     public void setup() {
         ReflectionTestUtils.setField(controller, "redisConfigTemplateService", upgrade);
         ReflectionTestUtils.setField(controller, "appService", apps);

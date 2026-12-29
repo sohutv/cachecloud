@@ -3,6 +3,7 @@ spring:
     active: local
   main:
     allow-bean-definition-overriding: true
+    allow-circular-references: true
   mvc:
     servlet:
       load-on-startup: 1
@@ -69,3 +70,15 @@ management:
     env:
       post:
         enabled: false
+server:
+  tomcat:
+    additional-tld-skip-patterns:
+      - "*mchange-commons-java*.jar"
+
+# 默认关闭swagger
+springfox:
+  documentation:
+    enabled: false
+    auto-startup: false
+    swagger-ui:
+      enabled: false

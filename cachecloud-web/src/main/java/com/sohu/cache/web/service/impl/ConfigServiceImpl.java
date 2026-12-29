@@ -21,7 +21,7 @@ import com.sohu.cache.web.service.ConfigService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 
 /**
  * @author leifu
@@ -120,9 +120,9 @@ public class ConfigServiceImpl implements ConfigService {
         logger.debug("{}: {}", "ConstUtils.CACHECLOUD_BASE_DIR", ConstUtils.CACHECLOUD_BASE_DIR);
 
         // acl 用户 rule相关
-        ConstUtils.REDIS_VERSION_ACL_USER_COMMON_RULE = MapUtils.getString(configMap, "cachecloud.redis.acl.common.rule");
+        ConstUtils.REDIS_VERSION_ACL_USER_COMMON_RULE = MapUtils.getString(configMap, "cachecloud.redis.acl.common.rule", ConstUtils.DEFAULT_REDIS_VERSION_ACL_USER_COMMON_RULE);
         logger.debug("{}: {}", "ConstUtils.REDIS_VERSION_ACL_USER_COMMON_RULE", ConstUtils.REDIS_VERSION_ACL_USER_COMMON_RULE);
-        ConstUtils.REDIS_VERSION_ACL_USER_SPECIAL_RULE = MapUtils.getString(configMap, "cachecloud.redis.acl.special.rule");
+        ConstUtils.REDIS_VERSION_ACL_USER_SPECIAL_RULE = MapUtils.getString(configMap, "cachecloud.redis.acl.special.rule", ConstUtils.DEFAULT_REDIS_VERSION_ACL_USER_SPECIAL_RULE);
         logger.debug("{}: {}", "ConstUtils.REDIS_VERSION_ACL_USER_SPECIAL_RULE", ConstUtils.REDIS_VERSION_ACL_USER_SPECIAL_RULE);
 
         //应用客户端连接报警阀值

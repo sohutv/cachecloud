@@ -46,14 +46,14 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.AsyncResult;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
-import redis.clients.jedis.Client;
+import redis.clients.jedis.Connection;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
 import redis.clients.jedis.JedisSentinelPool;
 import redis.clients.jedis.Pipeline;
 import redis.clients.jedis.Protocol;
-import redis.clients.jedis.ScanParams;
-import redis.clients.jedis.ScanResult;
+import redis.clients.jedis.params.ScanParams;
+import redis.clients.jedis.resps.ScanResult;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.commands.ProtocolCommand;
 import redis.clients.jedis.exceptions.JedisAskDataException;
@@ -61,10 +61,10 @@ import redis.clients.jedis.exceptions.JedisDataException;
 import redis.clients.jedis.exceptions.JedisException;
 import redis.clients.jedis.exceptions.JedisMovedDataException;
 import redis.clients.jedis.util.SafeEncoder;
-import redis.clients.jedis.util.Slowlog;
+import redis.clients.jedis.resps.Slowlog;
 
-import javax.annotation.PostConstruct;
-import javax.annotation.PreDestroy;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import java.sql.Timestamp;
 import java.text.DecimalFormat;
 import java.util.*;
@@ -169,9 +169,9 @@ public class RedisCenterImpl implements RedisCenter {
 
     @Override
     public List<InstanceSlowLog> collectRedisSlowLog(long appId, long collectTime, String host, int port) {
-        Assert.isTrue(appId > 0);
-        Assert.hasText(host);
-        Assert.isTrue(port > 0);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.hasText(host, "invalid argument: host");
+        Assert.isTrue(port > 0, "invalid argument: port > 0");
         InstanceInfo instanceInfo = instanceDao.getInstByIpAndPort(host, port);
         //不存在实例/实例异常/下线
         if (instanceInfo == null) {
@@ -302,9 +302,8 @@ public class RedisCenterImpl implements RedisCenter {
                 public boolean execute() {
                     Jedis jedis = null;
                     try {
-                        jedis = getJedis(appId, host, port);
-                        jedis.getClient().setConnectionTimeout(REDIS_DEFAULT_TIME * (timeOutFactor++));
-                        jedis.getClient().setSoTimeout(REDIS_DEFAULT_TIME * (timeOutFactor++));
+                        jedis = getJedis(appId, host, port,
+                                REDIS_DEFAULT_TIME * (timeOutFactor++), REDIS_DEFAULT_TIME * (timeOutFactor++));
                         String info = jedis.info("all");
                         infoBuilder.append(info);
                         return StringUtils.isNotBlank(info);
@@ -359,9 +358,8 @@ public class RedisCenterImpl implements RedisCenter {
                 public boolean execute() {
                     Jedis jedis = null;
                     try {
-                        jedis = getJedis(appId, host, port);
-                        jedis.getClient().setConnectionTimeout(REDIS_DEFAULT_TIME * (timeOutFactor++));
-                        jedis.getClient().setSoTimeout(REDIS_DEFAULT_TIME * (timeOutFactor++));
+                        jedis = getJedis(appId, host, port,
+                                REDIS_DEFAULT_TIME * (timeOutFactor++), REDIS_DEFAULT_TIME * (timeOutFactor++));
                         String clusterInfo = jedis.clusterInfo();
                         infoBuilder.append(clusterInfo);
                         return StringUtils.isNotBlank(clusterInfo);
@@ -1171,9 +1169,8 @@ public class RedisCenterImpl implements RedisCenter {
             public boolean execute() {
                 Jedis jedis = null;
                 try {
-                    jedis = getJedis(ip, port, password);
-                    jedis.getClient().setConnectionTimeout(Protocol.DEFAULT_TIMEOUT * (timeOutFactor++));
-                    jedis.getClient().setSoTimeout(Protocol.DEFAULT_TIMEOUT * (timeOutFactor++));
+                    jedis = getJedis(ip, port, password,
+                            Protocol.DEFAULT_TIMEOUT * (timeOutFactor++), Protocol.DEFAULT_TIMEOUT * (timeOutFactor++));
                     String pong = jedis.ping();
                     return pong != null && pong.equalsIgnoreCase("PONG");
                 } catch (JedisDataException e) {
@@ -1216,9 +1213,8 @@ public class RedisCenterImpl implements RedisCenter {
             public boolean execute() {
                 Jedis jedis = null;
                 try {
-                    jedis = getJedis(ip, port, password);
-                    jedis.getClient().setConnectionTimeout(Protocol.DEFAULT_TIMEOUT * (timeOutFactor++));
-                    jedis.getClient().setSoTimeout(Protocol.DEFAULT_TIMEOUT * (timeOutFactor++));
+                    jedis = getJedis(ip, port, password,
+                            Protocol.DEFAULT_TIMEOUT * (timeOutFactor++), Protocol.DEFAULT_TIMEOUT * (timeOutFactor++));
                     String pong = jedis.ping();
                     return pong != null && pong.equalsIgnoreCase("PONG");
                 } catch (JedisDataException e) {
@@ -1461,13 +1457,11 @@ public class RedisCenterImpl implements RedisCenter {
             public boolean execute() {
                 Jedis jedis = null;
                 try {
-                    jedis = getJedis(appId, ip, port);
-                    jedis.getClient().setConnectionTimeout(REDIS_DEFAULT_TIME * (timeOutFactor++));
-                    jedis.getClient().setSoTimeout(REDIS_DEFAULT_TIME * (timeOutFactor++));
-                    List<String> maxMemoryList = jedis.configGet(key); // 返回结果：list中是2个字符串，如："maxmemory",
-                    // "4096000000"
-                    if (maxMemoryList != null && maxMemoryList.size() >= 2) {
-                        resultMap.put(key, Long.valueOf(maxMemoryList.get(1)));
+                    jedis = getJedis(appId, ip, port,
+                            REDIS_DEFAULT_TIME * (timeOutFactor++), REDIS_DEFAULT_TIME * (timeOutFactor++));
+                    Map<String, String> maxMemoryMap = jedis.configGet(key); // 返回结果：key 为配置项，value 为配置值
+                    if (maxMemoryMap != null && maxMemoryMap.containsKey(key)) {
+                        resultMap.put(key, Long.valueOf(maxMemoryMap.get(key)));
                     }
                     return MapUtils.isNotEmpty(resultMap);
                 } catch (Exception e) {
@@ -1507,8 +1501,8 @@ public class RedisCenterImpl implements RedisCenter {
             Jedis jedis = null;
             try {
                 jedis = jedisSentinelPool.getResource();
-                String host = jedis.getClient().getHost();
-                int port = jedis.getClient().getPort();
+                String host = JedisUtil.getHost(jedis);
+                int port = JedisUtil.getPort(jedis);
                 return executeCommand(appId, host, port, command);
             } catch (Exception e) {
                 logger.error(e.getMessage(), e);
@@ -1836,16 +1830,11 @@ public class RedisCenterImpl implements RedisCenter {
             try {
                 jedis = getJedis(instanceInfo.getAppId(), instanceInfo.getIp(), instanceInfo.getPort(),
                         REDIS_DEFAULT_TIME * 2, REDIS_DEFAULT_TIME * 2);
-                List<String> configs = jedis.configGet("*");
+                Map<String, String> configs = jedis.configGet("*");
                 Map<String, String> configMap = new LinkedHashMap<String, String>();
-                for (int i = 0; i < configs.size(); i += 2) {
-                    if (i < configs.size()) {
-                        String key = configs.get(i);
-                        String value = configs.get(i + 1);
-                        if (StringUtils.isBlank(value)) {
-                            continue;
-                        }
-                        configMap.put(key, value);
+                for (Map.Entry<String, String> entry : configs.entrySet()) {
+                    if (StringUtils.isNotBlank(entry.getValue())) {
+                        configMap.put(entry.getKey(), entry.getValue());
                     }
                 }
                 return configMap;
@@ -1881,7 +1870,7 @@ public class RedisCenterImpl implements RedisCenter {
                     jedis = getJedis(instanceInfo.getAppId(), instanceInfo.getIp(), instanceInfo.getPort(),
                             REDIS_DEFAULT_TIME * 2, REDIS_DEFAULT_TIME * 2);
                 }
-                Client client = jedis.getClient();
+                Connection client = jedis.getClient();
                 client.sendCommand(Command.COMMAND);
                 List<Object> nestedMultiBulkReply = client.getObjectMultiBulkReply();
                 for (Object obj : nestedMultiBulkReply) {
@@ -2065,9 +2054,7 @@ public class RedisCenterImpl implements RedisCenter {
                 AsyncThreadPoolFactory.DEFAULT_ASYNC_THREAD_POOL.execute(new Runnable() {
                     @Override
                     public void run() {
-                        Jedis jedis = getAdminJedis(appId, host, port);
-                        jedis.getClient().setConnectionTimeout(REDIS_DEFAULT_TIME);
-                        jedis.getClient().setSoTimeout(60000);
+                        Jedis jedis = getAdminJedis(appId, host, port, REDIS_DEFAULT_TIME, 60000);
                         try {
                             logger.warn("{}:{} start clear data", host, port);
                             long start = System.currentTimeMillis();
@@ -2449,9 +2436,9 @@ public class RedisCenterImpl implements RedisCenter {
 
     @Override
     public List<InstanceLatencyHistory> collectRedisLatencyInfo(long appId, long collectTime, String host, int port) {
-        Assert.isTrue(appId > 0);
-        Assert.hasText(host);
-        Assert.isTrue(port > 0);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.hasText(host, "invalid argument: host");
+        Assert.isTrue(port > 0, "invalid argument: port > 0");
         InstanceInfo instanceInfo = instanceDao.getInstByIpAndPort(host, port);
         //不存在实例/实例异常/下线
         if (instanceInfo == null) {
@@ -3063,7 +3050,7 @@ public class RedisCenterImpl implements RedisCenter {
                 }
             }.run();
             if (!isGetNodes) {
-                logger.error("{}:{} clusterNodes failed", jedis.getClient().getHost(), jedis.getClient().getPort());
+                logger.error("{}:{} clusterNodes failed", JedisUtil.getHost(jedis), JedisUtil.getPort(jedis));
                 return null;
             }
             for (String infoLine : clusterNodes.toString().split("\n")) {
@@ -3140,8 +3127,7 @@ public class RedisCenterImpl implements RedisCenter {
     }
 
     private Jedis getJedis(String host, int port, int connectionTimeout, int soTimeout, String authPassword) {
-        Jedis jedis = new Jedis(host, port);
-        jedis.getClient().setConnectionTimeout(connectionTimeout);
+        Jedis jedis = new Jedis(host, port, connectionTimeout);
         jedis.getClient().setSoTimeout(soTimeout);
         try {
             if (StringUtils.isBlank(authPassword)) {
@@ -3159,12 +3145,19 @@ public class RedisCenterImpl implements RedisCenter {
 
     private Jedis getAdminJedis(String host, int port, int connectionTimeout, int soTimeout, String adminPassword) {
         Jedis finalJedis = null;
-        Jedis jedis = new Jedis(host, port);
-        jedis.getClient().setConnectionTimeout(connectionTimeout);
+        Jedis jedis = new Jedis(host, port, connectionTimeout);
         jedis.getClient().setSoTimeout(soTimeout);
         try {
             jedis.auth(AclUserEnum.ADMIN.getUsername(), adminPassword);
             finalJedis = jedis;
+        } catch (JedisDataException e) {
+            if (isAclUserNotSetError(e)) {
+                // 未配置 ACL 的实例没有 cachecloud 用户，调用方会回退到普通密码，不属于异常
+                logger.debug("getAdminJedis acl admin user not set, host:{}, port:{}, error:{}", host, port, e.getMessage());
+            } else {
+                logger.error(String.format("getAdminJedis exception host:%s, port:%s, conTimeout:%s, soTimeout:%s, error:%s", host, port, connectionTimeout, soTimeout, e.getMessage()), e);
+            }
+            finalJedis = null;
         } catch (Exception e) {
             //防止加载RBD期间报:JedisDataException: LOADING Redis is loading the dataset in memory错误
             logger.error(String.format("getAdminJedis exception host:%s, port:%s, conTimeout:%s, soTimeout:%s, error:%s", host, port, connectionTimeout, soTimeout, e.getMessage()), e);
@@ -3178,6 +3171,11 @@ public class RedisCenterImpl implements RedisCenter {
             }
         }
         return finalJedis;
+    }
+
+    private boolean isAclUserNotSetError(JedisDataException e) {
+        String message = e.getMessage();
+        return message != null && (message.contains("WRONGPASS") || message.contains("invalid username-password"));
     }
 
     private void fixReadOnlyOfCluster(long appId, Jedis jedis) {
@@ -3399,11 +3397,11 @@ public class RedisCenterImpl implements RedisCenter {
     public String configGet(long appId, String host, int port, String key) {
         Jedis jedis = this.getAdminJedis(appId, host, port, Protocol.DEFAULT_TIMEOUT * 3, Protocol.DEFAULT_TIMEOUT * 3);
         try {
-            List<String> values = jedis.configGet(key);
-            if (values == null || values.size() < 1) {
+            Map<String, String> configMap = jedis.configGet(key);
+            if (configMap == null || configMap.size() < 1) {
                 return null;
             }
-            return values.get(1);
+            return configMap.get(key);
         } catch (Exception e) {
             logger.error("config get {} from host:{} port:{} error: {}", key, host, port, e.getMessage());
         } finally {
@@ -3482,7 +3480,7 @@ public class RedisCenterImpl implements RedisCenter {
                 return role;
             }
         } catch (Exception e) {
-            logger.error("{}:{} getInstanceRole failed {}", jedis.getClient().getHost(), jedis.getClient().getPort(), e.getMessage(), e);
+            logger.error("{}:{} getInstanceRole failed {}", JedisUtil.getHost(jedis), JedisUtil.getPort(jedis), e.getMessage(), e);
         }
         return null;
     }
@@ -3531,7 +3529,7 @@ public class RedisCenterImpl implements RedisCenter {
                 return true;
             }
         } catch (Exception e) {
-            logger.error(String.format("%s:%s  checkSlaveReady failed %s", jedis.getClient().getHost(), jedis.getClient().getPort(), e.getMessage()), e);
+            logger.error(String.format("%s:%s  checkSlaveReady failed %s", JedisUtil.getHost(jedis), JedisUtil.getPort(jedis), e.getMessage()), e);
         }
         return false;
     }
@@ -3565,12 +3563,12 @@ public class RedisCenterImpl implements RedisCenter {
                     try{
                         TimeUnit.SECONDS.sleep(rdb_last_bgsave_time_sec > 10 ? rdb_last_bgsave_time_sec : 5);
                     }catch (Exception e){
-                        logger.error(String.format("%s:%s  checkBgsaveFinish sleep failed %s", jedis.getClient().getHost(), jedis.getClient().getPort(), e.getMessage()), e);
+                        logger.error(String.format("%s:%s  checkBgsaveFinish sleep failed %s", JedisUtil.getHost(jedis), JedisUtil.getPort(jedis), e.getMessage()), e);
                     }
                 }
             }
         } catch (Exception e) {
-            logger.error(String.format("%s:%s  checkBgsaveFinish failed %s", jedis.getClient().getHost(), jedis.getClient().getPort(), e.getMessage()), e);
+            logger.error(String.format("%s:%s  checkBgsaveFinish failed %s", JedisUtil.getHost(jedis), JedisUtil.getPort(jedis), e.getMessage()), e);
         }
         return false;
     }
@@ -3589,12 +3587,12 @@ public class RedisCenterImpl implements RedisCenter {
                 Map<Object, Map<String, Object>> infoMap = processRedisStats(info);
                 Map<String, Object> map = infoMap.get(RedisConstant.Persistence);
                 if (map == null) {
-                    logger.error("{}:{} checkLoadFinish info persistence null, infoMap: {}", jedis.getClient().getHost(), jedis.getClient().getPort(), infoMap);
+                    logger.error("{}:{} checkLoadFinish info persistence null, infoMap: {}", JedisUtil.getHost(jedis), JedisUtil.getPort(jedis), infoMap);
                     continue;
                 }
                 Integer inProgress = MapUtils.getInteger(map, RedisInfoEnum.loading.getValue(), null);
                 Integer etaSeconds = MapUtils.getInteger(map, RedisInfoEnum.loading_eta_seconds.getValue(), null);
-                logger.error("{}:{} checkLoadFinish inProgress: {}, etaSeconds: {}", jedis.getClient().getHost(), jedis.getClient().getPort(), inProgress, etaSeconds);
+                logger.error("{}:{} checkLoadFinish inProgress: {}, etaSeconds: {}", JedisUtil.getHost(jedis), JedisUtil.getPort(jedis), inProgress, etaSeconds);
                 if(inProgress != null && inProgress == 0){
                     return true;
                 }
@@ -3607,12 +3605,12 @@ public class RedisCenterImpl implements RedisCenter {
                     try{
                         TimeUnit.SECONDS.sleep(sleepTime);
                     }catch (Exception e){
-                        logger.error(String.format("%s:%s checkLoadFinish sleep failed %s", jedis.getClient().getHost(), jedis.getClient().getPort(), e.getMessage()), e);
+                        logger.error(String.format("%s:%s checkLoadFinish sleep failed %s", JedisUtil.getHost(jedis), JedisUtil.getPort(jedis), e.getMessage()), e);
                     }
                 }
             }
         } catch (Exception e) {
-            logger.error(String.format("%s:%s checkLoadFinish failed %s", jedis.getClient().getHost(), jedis.getClient().getPort(), e.getMessage()), e);
+            logger.error(String.format("%s:%s checkLoadFinish failed %s", JedisUtil.getHost(jedis), JedisUtil.getPort(jedis), e.getMessage()), e);
         }
         return false;
     }
@@ -3625,12 +3623,12 @@ public class RedisCenterImpl implements RedisCenter {
     @Override
     public String getRdbFileName(Jedis jedis) {
         try {
-            List<String> list = jedis.configGet("dbfilename");
-            if (CollectionUtils.isNotEmpty(list) && list.size() >= 2) {
-                return list.get(1);
+            Map<String, String> configMap = jedis.configGet("dbfilename");
+            if (configMap != null && configMap.containsKey("dbfilename")) {
+                return configMap.get("dbfilename");
             }
         }catch (Exception e){
-            logger.error(String.format("%s:%s getRdbFileName failed %s", jedis.getClient().getHost(), jedis.getClient().getPort(), e.getMessage()), e);
+            logger.error(String.format("%s:%s getRdbFileName failed %s", JedisUtil.getHost(jedis), JedisUtil.getPort(jedis), e.getMessage()), e);
         }
         return null;
     }
