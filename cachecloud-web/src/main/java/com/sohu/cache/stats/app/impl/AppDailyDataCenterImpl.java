@@ -23,7 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -120,7 +120,7 @@ public class AppDailyDataCenterImpl implements AppDailyDataCenter {
     }
 
     public AppDailyData generateAppDaily(long appId, Date startDate, Date endDate) {
-        Assert.isTrue(appId > 0L);
+        Assert.isTrue(appId > 0L, "invalid argument: appId > 0L");
         AppDetailVO appDetailVO = appStatsCenter.getAppDetail(appId);
         if (appDetailVO == null) {
             logger.error("appId={} not exist", appId);

@@ -11,13 +11,16 @@ import com.sohu.cache.web.service.UserService;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.math.NumberUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.servlet.HandlerMapping;
+import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -27,7 +30,8 @@ import java.util.List;
  * @Date 2014年10月29日
  * @Time 下午3:18:00
  */
-public class AppAndInstanceAuthorityInterceptor extends HandlerInterceptorAdapter {
+public class AppAndInstanceAuthorityInterceptor implements HandlerInterceptor {
+    private Logger logger = LoggerFactory.getLogger(AppAndInstanceAuthorityInterceptor.class);
     @Autowired
     private AppService appService;
     @Autowired

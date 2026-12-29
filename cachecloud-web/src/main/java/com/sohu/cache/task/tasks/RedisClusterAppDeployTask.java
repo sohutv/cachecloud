@@ -1,6 +1,7 @@
 package com.sohu.cache.task.tasks;
 
-import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
 import com.sohu.cache.constant.AppCheckEnum;
 import com.sohu.cache.constant.RedisConstant;
 import com.sohu.cache.redis.util.JedisUtil;
@@ -154,7 +155,7 @@ public class RedisClusterAppDeployTask extends BaseTask {
 
        //appDeployInfo
         String appDeployInfoStr = MapUtils.getString(paramMap, TaskConstants.APP_DEPLOY_INFO_LIST_KEY);
-        appDeployInfoList = JSONArray.parseArray(appDeployInfoStr, String.class);
+        appDeployInfoList = JSON.parseArray(appDeployInfoStr, String.class);
         if (CollectionUtils.isEmpty(appDeployInfoList)) {
             logger.error(marker, "task {} appDeployInfoList is empty", taskId);
             return TaskFlowStatusEnum.ABORT;
@@ -162,7 +163,7 @@ public class RedisClusterAppDeployTask extends BaseTask {
 
         //redis server machine
         String redisServerMachineStr = MapUtils.getString(paramMap, TaskConstants.REDIS_SERVER_MACHINE_LIST_KEY);
-        redisServerMachineList = JSONArray.parseArray(redisServerMachineStr, String.class);
+        redisServerMachineList = JSON.parseArray(redisServerMachineStr, String.class);
         if (CollectionUtils.isEmpty(redisServerMachineList)) {
             logger.error(marker, "task {} redisServerMachineList is empty", taskId);
             return TaskFlowStatusEnum.ABORT;
@@ -171,7 +172,7 @@ public class RedisClusterAppDeployTask extends BaseTask {
         //redis server list
         String redisServerNodesStr = MapUtils.getString(paramMap, TaskConstants.REDIS_SERVER_NODES_KEY);
         if (StringUtils.isNotBlank(redisServerNodesStr)) {
-            redisServerNodes = JSONArray.parseArray(redisServerNodesStr, RedisServerNode.class);
+            redisServerNodes = JSON.parseArray(redisServerNodesStr, RedisServerNode.class);
             if (CollectionUtils.isEmpty(redisServerNodes)) {
                 logger.error(marker, "task {} redisServerNodes is empty", taskId);
                 return TaskFlowStatusEnum.ABORT;

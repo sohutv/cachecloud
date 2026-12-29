@@ -1,6 +1,7 @@
 package com.sohu.cache.task.tasks.diagnosticTask;
 
-import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
 import com.sohu.cache.constant.AppCheckEnum;
 import com.sohu.cache.entity.AppDesc;
 import com.sohu.cache.task.BaseTask;
@@ -79,7 +80,7 @@ public class AppHotKeyTask extends BaseTask {
         //redis server list
         String redisServerNodesStr = MapUtils.getString(paramMap, TaskConstants.REDIS_SERVER_NODES_KEY);
         if (StringUtils.isNotBlank(redisServerNodesStr)) {
-            redisServerNodes = JSONArray.parseArray(redisServerNodesStr, RedisServerNode.class);
+            redisServerNodes = JSON.parseArray(redisServerNodesStr, RedisServerNode.class);
             if (CollectionUtils.isEmpty(redisServerNodes)) {
                 logger.error(marker, "task {} redisServerNodes is empty", taskId);
                 return TaskFlowStatusEnum.ABORT;

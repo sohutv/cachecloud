@@ -30,10 +30,10 @@ public class TriggerController {
 
     @RequestMapping(value = "/pause/{appId}/{type}/{host}/{port}")
     public void pauseTrigger(@PathVariable long appId, @PathVariable int type, @PathVariable String host, @PathVariable int port) {
-        Assert.isTrue(appId > 0);
-        Assert.isTrue(type > 0);
-        Assert.hasText(host);
-        Assert.isTrue(port > 0);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.isTrue(type > 0, "invalid argument: type > 0");
+        Assert.hasText(host, "invalid argument: host");
+        Assert.isTrue(port > 0, "invalid argument: port > 0");
 
         String triggerName = ObjectConvert.linkIpAndPort(host, port);
         String triggerGroup = "";
@@ -49,10 +49,10 @@ public class TriggerController {
 
     @RequestMapping(value = "/resume/{appId}/{type}/{host}/{port}")
     public void resumeTrigger(@PathVariable long appId, @PathVariable int type, @PathVariable String host, @PathVariable int port) {
-        Assert.isTrue(appId > 0);
-        Assert.isTrue(type > 0);
-        Assert.hasText(host);
-        Assert.isTrue(port > 0);
+        Assert.isTrue(appId > 0, "invalid argument: appId > 0");
+        Assert.isTrue(type > 0, "invalid argument: type > 0");
+        Assert.hasText(host, "invalid argument: host");
+        Assert.isTrue(port > 0, "invalid argument: port > 0");
 
         String triggerName = ObjectConvert.linkIpAndPort(host, port);
         String triggerGroup = "";

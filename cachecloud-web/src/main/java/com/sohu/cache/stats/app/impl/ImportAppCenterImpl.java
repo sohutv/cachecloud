@@ -178,9 +178,8 @@ public class ImportAppCenterImpl implements ImportAppCenter {
                 try {
                     // 预留
                     String password = null;
-                    jedis = redisCenter.getJedis(ip, port, password);
-                    jedis.getClient().setConnectionTimeout(Protocol.DEFAULT_TIMEOUT * (timeOutFactor++));
-                    jedis.getClient().setSoTimeout(Protocol.DEFAULT_TIMEOUT * (timeOutFactor++));
+                    jedis = redisCenter.getJedis(ip, port, password,
+                            Protocol.DEFAULT_TIMEOUT * (timeOutFactor++), Protocol.DEFAULT_TIMEOUT * (timeOutFactor++));
                     List<Map<String, String>> mapList = jedis.sentinelMasters();
                     String targetKey = "name";
                     for (Map<String, String> map : mapList) {

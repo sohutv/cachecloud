@@ -22,9 +22,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 import redis.clients.jedis.Jedis;
 
-import javax.annotation.Resource;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
@@ -203,9 +203,7 @@ public class ImportAppController extends BaseController {
                 AsyncThreadPoolFactory.DEFAULT_ASYNC_THREAD_POOL.execute(new Runnable() {
                     @Override
                     public void run() {
-                        Jedis jedis = redisCenter.getAdminJedis(appId, host, port);
-                        jedis.getClient().setConnectionTimeout(1000);
-                        jedis.getClient().setSoTimeout(60000);
+                        Jedis jedis = redisCenter.getAdminJedis(appId, host, port, 1000, 60000);
                         try {
                             logger.warn("{}:{} start clear data", host, port);
                             long start = System.currentTimeMillis();

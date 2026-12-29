@@ -5,17 +5,17 @@ import com.sohu.cache.web.service.UserLoginStatusService;
 import com.sohu.cache.web.service.UserService;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
  * 前置登陆验证
  *
  * @author leifu
  */
-public class FrontUserLoginInterceptor extends HandlerInterceptorAdapter {
+public class FrontUserLoginInterceptor implements HandlerInterceptor {
     @Autowired
     private UserService userService;
     @Autowired

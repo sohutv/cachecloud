@@ -1,6 +1,6 @@
 package com.sohu.cache.entity;
 
-import com.alibaba.fastjson.annotation.JSONField;
+import com.alibaba.fastjson2.annotation.JSONField;
 import com.sohu.cache.schedule.brevity.BrevityScheduleType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

@@ -1,6 +1,6 @@
 package com.sohu.cache.entity;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import lombok.Data;
 
 /**

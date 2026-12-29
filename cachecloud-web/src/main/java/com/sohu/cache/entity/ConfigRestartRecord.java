@@ -1,6 +1,6 @@
 package com.sohu.cache.entity;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
 import com.sohu.cache.web.util.Page;
 import lombok.Data;
 
@@ -95,12 +95,12 @@ public class ConfigRestartRecord {
     private List<Integer> instanceIdList;
 
     public List<String> getLogList(){
-        List<String> logList = JSONObject.parseArray(log, String.class);
+        List<String> logList = JSON.parseArray(log, String.class);
         return logList;
     }
 
     public List<Integer> getInstanceIdList(){
-        List<Integer> logList = JSONObject.parseArray(instances, Integer.class);
+        List<Integer> logList = JSON.parseArray(instances, Integer.class);
         return logList;
     }
 
